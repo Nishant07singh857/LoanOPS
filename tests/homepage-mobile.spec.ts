@@ -10,8 +10,9 @@ import { test, expect, type Page } from '@playwright/test'
 //
 // For /, /product and /security: no horizontal overflow at either
 // width. For the homepage additionally: the first-viewport order
-// (pill nav → H1 → primary CTA → the loan card peeking in), exactly
-// one /login link, hero tap targets ≥44px, the mobile menu sheet
+// (pill nav → H1 → primary CTA → the loan card peeking in), the
+// three /login links (nav pill, hero button, closing band — one
+// destination), hero tap targets ≥44px, the mobile menu sheet
 // (rows ≥52px, no login link inside, closes on selection and on
 // Escape), and the enquiry form's phone sizing (52px fields, 16px
 // input text, 52px submit).
@@ -53,10 +54,10 @@ for (const vp of VIEWPORTS) {
       }
     })
 
-    test('homepage first viewport: nav → H1 → CTA → card peek, one login link', async ({ page }) => {
+    test('homepage first viewport: nav → H1 → CTA → card peek, three login links', async ({ page }) => {
       await openSettled(page, '/')
 
-      await expect(page.locator('a[href="/login"]')).toHaveCount(1)
+      await expect(page.locator('a[href="/login"]')).toHaveCount(3)
 
       const nav = await page.locator('header').first().boundingBox()
       const h1 = await page.locator('h1').boundingBox()
@@ -94,7 +95,8 @@ for (const vp of VIEWPORTS) {
       await openSettled(page, '/')
       const targets: Array<[string, ReturnType<Page['locator']>]> = [
         ['wordmark', page.locator('header a[href="#top"]')],
-        ['Log in', page.locator('a[href="/login"]')],
+        ['Log in (nav pill)', page.locator('header a[href="/login"]')],
+        ['Log in (hero button)', page.locator('a[href="/login"]').nth(1)],
         ['menu button', page.locator('button[aria-label="Open menu"]')],
         ['primary CTA', page.locator('a[href="#enquire"]:visible').first()],
         ['secondary link', page.locator('a[href="#lifecycle"]:visible').first()],

@@ -1,5 +1,6 @@
 // Homepage + enquiries spec — the public homepage is a product page
-// (exactly ONE universal Login button, in the header — never separate
+// (THREE links to the ONE universal login page — the nav pill, the
+// hero button and the closing band's button — never separate
 // owner/agent/customer entry points), and the enquiry form is a real
 // lead pipeline: POST /api/enquiries stores a lead + notifies owners,
 // the owner reads and triages leads in /admin/enquiries, and nobody
@@ -49,17 +50,18 @@ async function loginCtx(email: string, password: string, xff: string): Promise<A
   return ctx
 }
 
-test.describe('Homepage — product page, one universal Login button', () => {
-  test('homepage HTML has exactly one login link (the header button), no role-login text, and renders the enquiry form', async () => {
+test.describe('Homepage — product page, one universal login destination', () => {
+  test('homepage HTML has exactly three login links (nav pill, hero button, closing band), no role-login text, and renders the enquiry form', async () => {
     const ctx = await pwRequest.newContext({ baseURL: BASE_URL })
     const res = await ctx.get('/')
     expect(res.ok()).toBe(true)
     const html = await res.text()
 
-    // Exactly ONE link to the login page: the universal Login button in
-    // the header. No role-specific or parameterised login links anywhere.
+    // Exactly THREE links to the login page — the nav pill, the hero
+    // button and the closing band's button — all to the ONE universal
+    // login page. No role-specific or parameterised login links anywhere.
     const loginLinks = html.match(/href="\/login"/g) ?? []
-    expect(loginLinks).toHaveLength(1)
+    expect(loginLinks).toHaveLength(3)
     expect(html).not.toContain('/login?')
     // None of the old portal-login calls to action.
     for (const label of ['Owner login', 'Agent login', 'Customer login', 'Candidate login', 'Enter Owner Portal', 'Try Candidate Portal']) {

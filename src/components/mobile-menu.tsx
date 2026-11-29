@@ -15,10 +15,12 @@
 // a fixed-position descendant.
 //
 // There is deliberately NO login link in the sheet — the homepage
-// carries exactly one /login link, the pill's Log in, at every
-// width. Without JS the button simply never opens and the page is
-// complete without it: every anchor below is also reachable by
-// scrolling, and the enquiry anchor is the hero's own CTA.
+// carries three /login links (the pill's Log in, the hero button
+// and the closing band's button), all to the one login page, and
+// the pill is in reach at every width. Without JS the button
+// simply never opens and the page is complete without it: every
+// anchor below is also reachable by scrolling, and the enquiry
+// anchor is the hero's own CTA.
 
 import * as React from 'react'
 import { createPortal } from 'react-dom'
