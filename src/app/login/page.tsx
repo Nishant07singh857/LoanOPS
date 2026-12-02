@@ -3,14 +3,81 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { motion } from 'framer-motion'
-import { Wallet, ShieldCheck, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { Fraunces, IBM_Plex_Sans } from 'next/font/google'
+import { ShieldCheck, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { SessionProvider, useSession, type Role } from '@/lib/session'
 import { LegalFooter } from '@/components/legal/legal-footer'
+
+// Login page — redesigned 2026-12-02 on the owner's word: the same
+// company-grade treatment the homepage got in PR #43. The split
+// layout stays, but the legacy bg-gradient-fintech brand panel and
+// the floating shadow card are gone: the brand side is now a solid
+// deep-green panel (#0A3D2C) with the homepage's wordmark (emerald
+// square + LoanOps), a Fraunces headline and the four product facts
+// set as a hairline-ruled editorial table; the form side sits
+// directly on warm ivory (#FAF7F0) in ink (#14231C), Fraunces for
+// the heading, IBM Plex Sans for everything else — the homepage's
+// type system, applied inside this page's wrapper just as the
+// homepage applies it inside its own.
+//
+// Nothing functional moved: this is still the ONE universal login —
+// a single identifier field (email OR mobile) + password, the same
+// endpoints and payloads (/api/auth/login, /api/auth/candidate-
+// login), the same error strings, the same role-based redirects
+// and ?next=/?redirect=/?expired= handling, the same forgot-
+// password, signup and back-to-home links. Only the presentation
+// changed.
+//
+// Contrast (WCAG, same figures the homepage documents): on ivory,
+// ink 15.25:1, ink/70 5.83:1, ink/65 ~5.4:1, emerald #047857 links
+// 5.13:1, input placeholder ink/55 ~5.0:1 on white. On the green
+// panel, ivory 11.43:1, ivory/75 7.16:1, ivory/65 5.77:1. Every
+// text clears 4.5:1. Fields are 48px, the submit button 48px, the
+// password toggle a 48px target, and the footer links carry 44px
+// touch rows — at 360px nothing overflows: the panel is hidden
+// below lg and the form column is a single max-w-md stack.
+
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  weight: ['500', '600'],
+  style: ['normal', 'italic'],
+  variable: '--font-fraunces',
+  display: 'swap',
+})
+
+const plexSans = IBM_Plex_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-plex-sans',
+  display: 'swap',
+})
+
+const SERIF = '[font-family:var(--font-fraunces),Georgia,serif]'
+const HOVER = 'transition-colors duration-[160ms] ease-[cubic-bezier(0.3,0,0.2,1)]'
+
+const FACTS: Array<[string, string]> = [
+  ['Sessions', 'Signed, HTTP-only cookies'],
+  ['Access control', 'Checked on the server'],
+  ['Amounts in paise', 'No rounding to floats'],
+  ['Audit log', 'Sign-ins and changes recorded'],
+]
+
+function Wordmark({ tone }: { tone: 'ivory' | 'ink' }) {
+  const name = tone === 'ivory' ? 'text-white' : 'text-[#14231C]'
+  const sub = tone === 'ivory' ? 'text-[#FAF7F0]/65' : 'text-[#14231C]/65'
+  return (
+    <div className="flex items-center gap-3">
+      <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-[#34D399]" />
+      <div>
+        <p className={`text-[17px] font-semibold leading-none tracking-[-0.01em] ${name}`}>LoanOps</p>
+        <p className={`mt-1 text-[11px] uppercase leading-none tracking-[0.14em] ${sub}`}>Loan Operations</p>
+      </div>
+    </div>
+  )
+}
 
 function LoginInner() {
   const router = useRouter()
@@ -91,170 +158,174 @@ function LoginInner() {
   }
 
   return (
-    <div className="min-h-screen flex bg-background">
-      {/* Left panel (brand) */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-fintech" />
-        <div className="relative flex flex-col justify-between p-12 text-primary-foreground">
-          <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-xl bg-primary-foreground/15 flex items-center justify-center">
-              <Wallet className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="font-bold tracking-tight text-lg">LoanOps</p>
-              <p className="text-xs text-primary-foreground/70 tracking-wider">Loan Operations</p>
-            </div>
-          </div>
+    <div
+      className={`${fraunces.variable} ${plexSans.variable} flex min-h-screen bg-[#FAF7F0] text-[#14231C] [font-family:var(--font-plex-sans),sans-serif]`}
+    >
+      <style>{`
+        @media (prefers-reduced-motion: no-preference) {
+          .login-rise { animation: login-rise 0.45s cubic-bezier(0,0,0.2,1) both; }
+          @keyframes login-rise {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: none; }
+          }
+        }
+      `}</style>
+
+      {/* Left panel (brand) — solid deep green, no gradient, no glass */}
+      <aside className="relative hidden overflow-hidden bg-[#0A3D2C] lg:flex lg:w-[46%] xl:w-1/2">
+        <div className="relative flex w-full flex-col justify-between p-12 xl:p-16">
+          <Wordmark tone="ivory" />
 
           <div className="max-w-md">
-            <h2 className="text-3xl font-bold leading-tight">Loan operations, from application to closure.</h2>
-            <p className="mt-3 text-primary-foreground/80">
+            <h2 className={`${SERIF} text-4xl font-medium leading-[1.15] text-[#FAF7F0] xl:text-[44px] xl:leading-[1.12]`}>
+              Loan operations, from application to closure.
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-[#FAF7F0]/75">
               Applications, KYC, agreements, disbursement, repayments, collections, ledger and reconciliation — for owners, agents and borrowers.
             </p>
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              {[
-                ['Sessions', 'Signed, HTTP-only cookies'],
-                ['Access control', 'Checked on the server'],
-                ['Amounts in paise', 'No rounding to floats'],
-                ['Audit log', 'Sign-ins and changes recorded'],
-              ].map(([t, d]) => (
-                <div key={t} className="rounded-xl bg-primary-foreground/20 border border-primary-foreground/10 p-3">
-                  <p className="font-semibold text-sm">{t}</p>
-                  <p className="text-xs text-primary-foreground/80 mt-0.5">{d}</p>
+            <div className="mt-10 border-y border-white/15">
+              {FACTS.map(([t, d], i) => (
+                <div
+                  key={t}
+                  className={`flex items-baseline justify-between gap-8 py-4 ${i > 0 ? 'border-t border-white/15' : ''}`}
+                >
+                  <p className="text-sm font-semibold text-[#FAF7F0]">{t}</p>
+                  <p className="text-right text-sm text-[#FAF7F0]/75">{d}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="text-xs text-primary-foreground/60 flex items-center gap-2">
-            <ShieldCheck className="h-3.5 w-3.5" />
+          <p className="flex items-center gap-2 text-[13px] text-[#FAF7F0]/65">
+            <ShieldCheck className="h-4 w-4 shrink-0" />
             <span>Every sign-in and change is recorded in the audit log.</span>
-          </div>
+          </p>
         </div>
-      </div>
+      </aside>
 
-      {/* Right panel (form) */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="w-full max-w-md"
-        >
-          <div className="lg:hidden flex items-center gap-2.5 mb-6 justify-center">
-            <div className="h-10 w-10 rounded-xl bg-gradient-fintech flex items-center justify-center text-primary-foreground">
-              <Wallet className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="font-bold leading-none">LoanOps</p>
-              <p className="text-[10px] text-muted-foreground tracking-wider mt-0.5">Loan Operations</p>
-            </div>
+      {/* Right panel (form) — directly on ivory, no floating card */}
+      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
+        <div className="login-rise w-full max-w-md">
+          <div className="mb-8 lg:hidden">
+            <Wordmark tone="ink" />
           </div>
 
-          <Card className="rounded-2xl shadow-premium">
-            <CardContent className="p-6 sm:p-8">
-              <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
-              <p className="text-sm text-muted-foreground mt-1.5">Enter your email or mobile number to continue.</p>
+          <h1 className={`${SERIF} text-[32px] font-medium leading-tight tracking-[-0.01em]`}>Sign in</h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-[#14231C]/70">Enter your email or mobile number to continue.</p>
 
-              {sessionExpired && !user && (
-                <div role="status" className="mt-5 rounded-xl bg-info/10 border border-info/25 text-info text-sm px-3 py-2">
-                  Session expired — please sign in again.
-                </div>
-              )}
-              <form onSubmit={submit} className="mt-5 space-y-4" aria-describedby={error ? 'login-error' : undefined} noValidate>
-                <div className="space-y-1.5">
-                  <Label htmlFor="identifier">Email or Mobile Number</Label>
-                  <Input
-                    id="identifier"
-                    type="text"
-                    inputMode="email"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="name@example.com or 9820277789"
-                    autoComplete="username"
-                    required
-                    aria-invalid={error ? 'true' : undefined}
-                    aria-describedby={error ? 'login-error' : undefined}
-                    className="h-11 min-h-[44px] rounded-xl text-base"
-                  />
-                </div>
+          {sessionExpired && !user && (
+            <div
+              role="status"
+              className="mt-6 rounded-lg border border-[#047857]/30 bg-[#047857]/[0.08] px-3.5 py-2.5 text-sm text-[#14231C]"
+            >
+              Session expired — please sign in again.
+            </div>
+          )}
+          <form onSubmit={submit} className="mt-6 space-y-5" aria-describedby={error ? 'login-error' : undefined} noValidate>
+            <div className="space-y-2">
+              <Label htmlFor="identifier" className="text-sm font-medium text-[#14231C]">
+                Email or Mobile Number
+              </Label>
+              <Input
+                id="identifier"
+                type="text"
+                inputMode="email"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="name@example.com or 9820277789"
+                autoComplete="username"
+                required
+                aria-invalid={error ? 'true' : undefined}
+                aria-describedby={error ? 'login-error' : undefined}
+                className="h-12 min-h-[48px] rounded-lg border-[#14231C]/25 bg-white px-3.5 text-base text-[#14231C] shadow-none placeholder:text-[#14231C]/55 focus-visible:border-[#0A3D2C] focus-visible:ring-[#0A3D2C]/25"
+              />
+            </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="password">Password</Label>
-                  <div className="relative">
-                    <Input
-                      id="password"
-                      type={showPass ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      autoComplete="current-password"
-                      required
-                      minLength={6}
-                      aria-invalid={error ? 'true' : undefined}
-                      aria-describedby={error ? 'login-error' : undefined}
-                      className="h-11 min-h-[44px] rounded-xl pr-11 text-base"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPass(!showPass)}
-                      aria-label={showPass ? 'Hide secret characters' : 'Show secret characters'}
-                      className="absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-r-xl"
-                    >
-                      {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {error && (
-                  <motion.div
-                    id="login-error"
-                    role="alert"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    className="rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm px-3 py-2"
-                  >
-                    {error}
-                  </motion.div>
-                )}
-
-                <Button
-                  type="submit"
-                  disabled={busy}
-                  className="w-full h-11 min-h-[44px] rounded-xl text-base"
+            <div className="space-y-2">
+              <Label htmlFor="password" className="text-sm font-medium text-[#14231C]">
+                Password
+              </Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPass ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="current-password"
+                  required
+                  minLength={6}
+                  aria-invalid={error ? 'true' : undefined}
+                  aria-describedby={error ? 'login-error' : undefined}
+                  className="h-12 min-h-[48px] rounded-lg border-[#14231C]/25 bg-white px-3.5 pr-12 text-base text-[#14231C] shadow-none placeholder:text-[#14231C]/55 focus-visible:border-[#0A3D2C] focus-visible:ring-[#0A3D2C]/25"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass(!showPass)}
+                  aria-label={showPass ? 'Hide secret characters' : 'Show secret characters'}
+                  className={`absolute right-0 top-0 flex h-full w-12 items-center justify-center rounded-r-lg text-[#14231C]/55 ${HOVER} hover:text-[#14231C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0A3D2C]`}
                 >
-                  {busy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <>
-                      Sign in
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </>
-                  )}
-                </Button>
-              </form>
-
-              <div className="mt-5 space-y-2 text-center">
-                <p className="text-xs text-muted-foreground">
-                  <Link href="/forgot-password" className="text-primary hover:underline underline-offset-2 font-medium">
-                    Forgot password?
-                  </Link>
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  New candidate?{' '}
-                  <Link href="/signup" className="text-primary hover:underline underline-offset-2 font-medium">
-                    Create an account
-                  </Link>
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  <Link href="/" className="hover:text-foreground underline underline-offset-2">&larr; Back to home</Link>
-                </p>
+                  {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+
+            {error && (
+              <div
+                id="login-error"
+                role="alert"
+                className="rounded-lg border border-destructive/25 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
+              >
+                {error}
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              disabled={busy}
+              className={`h-12 min-h-[48px] w-full rounded-full bg-[#0A3D2C] text-base font-semibold text-[#FAF7F0] shadow-none ${HOVER} hover:bg-[#07271C] focus-visible:ring-[#0A3D2C] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF7F0]`}
+            >
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <>
+                  Sign in
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </>
+              )}
+            </Button>
+          </form>
+
+          <div className="mt-7 space-y-1 border-t border-[#14231C]/10 pt-4 text-center">
+            <p className="text-[13px] text-[#14231C]/70">
+              <Link
+                href="/forgot-password"
+                className={`inline-flex min-h-[44px] items-center rounded-sm px-1 font-medium text-[#047857] underline-offset-4 ${HOVER} hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3D2C]`}
+              >
+                Forgot password?
+              </Link>
+            </p>
+            <p className="text-[13px] text-[#14231C]/70">
+              New candidate?{' '}
+              <Link
+                href="/signup"
+                className={`inline-flex min-h-[44px] items-center rounded-sm px-1 font-medium text-[#047857] underline-offset-4 ${HOVER} hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3D2C]`}
+              >
+                Create an account
+              </Link>
+            </p>
+            <p className="text-[13px] text-[#14231C]/70">
+              <Link
+                href="/"
+                className={`inline-flex min-h-[44px] items-center rounded-sm px-1 underline underline-offset-4 ${HOVER} hover:text-[#14231C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3D2C]`}
+              >
+                &larr; Back to home
+              </Link>
+            </p>
+          </div>
 
           <LegalFooter compact className="mt-6" />
-        </motion.div>
+        </div>
       </main>
     </div>
   )
@@ -264,8 +335,8 @@ export default function LoginPage() {
   return (
     <SessionProvider>
       <React.Suspense fallback={
-        <div className="min-h-screen flex items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <div className="flex min-h-screen items-center justify-center bg-[#FAF7F0]">
+          <Loader2 className="h-6 w-6 animate-spin text-[#14231C]/55" />
         </div>
       }>
         <LoginInner />
