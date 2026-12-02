@@ -39,6 +39,18 @@ import { LegalFooter } from '@/components/legal/legal-footer'
 // password toggle a 48px target, and the footer links carry 44px
 // touch rows — at 360px nothing overflows: the panel is hidden
 // below lg and the form column is a single max-w-md stack.
+//
+// Mobile background (2026-12-02, owner-selected "Option D" from
+// research-based mockups): below lg the page itself becomes the
+// homepage hero's surface — solid deep green #0A3D2C carrying the
+// hero's soft top light (the same radial ivory light the hero
+// paints over its green) — with the ivory wordmark and the
+// homepage's headline on the green, and the form set into a solid
+// ivory panel (hairline border, 24px radius, the homepage card's
+// deep soft shadow). The LegalFooter stays on the green below the
+// panel, its theme greys overridden to ivory/75 and ivory/65
+// (7.16:1 / 5.77:1) for the mobile range only. Desktop (lg+) is
+// untouched: every mobile treatment is max-lg / lg:hidden scoped.
 
 const fraunces = Fraunces({
   subsets: ['latin'],
@@ -159,7 +171,7 @@ function LoginInner() {
 
   return (
     <div
-      className={`${fraunces.variable} ${plexSans.variable} flex min-h-screen bg-[#FAF7F0] text-[#14231C] [font-family:var(--font-plex-sans),sans-serif]`}
+      className={`${fraunces.variable} ${plexSans.variable} relative flex min-h-screen bg-[#0A3D2C] text-[#14231C] [font-family:var(--font-plex-sans),sans-serif] lg:bg-[#FAF7F0]`}
     >
       <style>{`
         @media (prefers-reduced-motion: no-preference) {
@@ -170,6 +182,14 @@ function LoginInner() {
           }
         }
       `}</style>
+
+      {/* Mobile hero light — the homepage hero's soft top light over
+          its green, painted over this page's mobile green only;
+          desktop keeps the plain ivory ground. Decorative. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_50%_-5%,rgba(250,247,240,0.08),transparent_65%)] lg:hidden"
+      />
 
       {/* Left panel (brand) — solid deep green, no gradient, no glass */}
       <aside className="relative hidden overflow-hidden bg-[#0A3D2C] lg:flex lg:w-[46%] xl:w-1/2">
@@ -203,13 +223,20 @@ function LoginInner() {
         </div>
       </aside>
 
-      {/* Right panel (form) — directly on ivory, no floating card */}
-      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
+      {/* Right panel (form) — directly on ivory on desktop; on mobile
+          it sits in a solid ivory panel on the full deep-green page */}
+      <main className="relative flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
         <div className="login-rise w-full max-w-md">
-          <div className="mb-8 lg:hidden">
-            <Wordmark tone="ink" />
+          {/* Mobile hero block — ivory wordmark and the homepage's
+              headline on the green, above the ivory form panel */}
+          <div className="mb-6 lg:hidden">
+            <Wordmark tone="ivory" />
+            <h2 className={`${SERIF} mt-6 text-[28px] font-medium leading-[1.18] text-[#FAF7F0]`}>
+              Run your entire lending business in one calm platform.
+            </h2>
           </div>
 
+          <div className="max-lg:rounded-[24px] max-lg:border max-lg:border-[#14231C]/10 max-lg:bg-[#FAF7F0] max-lg:p-6 max-lg:shadow-[0_40px_90px_-30px_rgba(0,0,0,0.45)]">
           <h1 className={`${SERIF} text-[32px] font-medium leading-tight tracking-[-0.01em]`}>Sign in</h1>
           <p className="mt-2 text-[15px] leading-relaxed text-[#14231C]/70">Enter your email or mobile number to continue.</p>
 
@@ -323,8 +350,14 @@ function LoginInner() {
               </Link>
             </p>
           </div>
+          </div>
 
-          <LegalFooter compact className="mt-6" />
+          {/* On mobile the footer sits on the green below the panel:
+              its theme greys are overridden to ivory (7.16:1 / 5.77:1)
+              for the mobile range only; desktop keeps the defaults. */}
+          <div className="max-lg:[&_a]:text-[#FAF7F0]/75 max-lg:[&_a:hover]:text-white max-lg:[&_footer]:border-white/20 max-lg:[&_footer]:text-[#FAF7F0]/75 max-lg:[&_p]:text-[#FAF7F0]/65">
+            <LegalFooter compact className="mt-6" />
+          </div>
         </div>
       </main>
     </div>
@@ -335,8 +368,8 @@ export default function LoginPage() {
   return (
     <SessionProvider>
       <React.Suspense fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#FAF7F0]">
-          <Loader2 className="h-6 w-6 animate-spin text-[#14231C]/55" />
+        <div className="flex min-h-screen items-center justify-center bg-[#0A3D2C] lg:bg-[#FAF7F0]">
+          <Loader2 className="h-6 w-6 animate-spin text-[#FAF7F0]/70 lg:text-[#14231C]/55" />
         </div>
       }>
         <LoginInner />
