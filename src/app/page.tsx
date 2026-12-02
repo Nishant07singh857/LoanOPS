@@ -8,37 +8,30 @@ import { EnquiryForm } from '@/components/enquiry-form'
 import { HeroTilt } from '@/components/hero-tilt'
 import { MobileMenu } from '@/components/mobile-menu'
 
-// Public product homepage — the concept redesign (2026-11-11),
-// its background system replaced the same day on the owner's word,
-// and its content dose trimmed the same day on the owner's word
-// again: "homepage pe utna hi dikhe jitna hona chahiye" — a
-// homepage shows only what a homepage should.
+// Public product homepage — rebuilt 2026-11-29 on the owner's word:
+// a company-grade marketing page, hand-designed in feel, not a
+// template. What changed from the 2026-11-11 concept build: the
+// hero is now an asymmetric two-column composition (the argument on
+// the left, the product on the right; one column, left-aligned, on
+// phones), the loan card and its chips are SOLID — the glass is
+// gone — the modules and security sections run as editorial tables
+// (a sticky head beside hairline rows) instead of card grids, the
+// lifecycle's sample story sits in a labelled inset panel, and the
+// page closes with a proper band: the closing line beside an
+// "Already a customer?" Log in button.
 //
-// Concept: "The world your borrowers live in — the calm your office
-// runs on." The hero sits on a DESIGNED fintech surface — a deep
-// forest-green base with one soft light from the top, survey-style
-// contour lines (an abstract, engineered nod to the borrowers'
-// terraced land) and a whisper of grain, all built in CSS/SVG.
-// Floating on it, one glass loan card carries the product. Below
-// the hero the page settles onto warm ivory and deep green.
+// What did not change: every word of copy that carries a fact, the
+// sample figures, the section order, and the detail's home — the
+// full lifecycle walkthrough, the module chapters and the seven
+// security rows still live on /product and /security, one click
+// away, and each strip here links to them with a specific label.
 //
-// The dose (research: the best B2B homepages run 4–10 sections,
-// median ≈9, at ~9–11 viewport heights; lifecycle walkthroughs,
-// onboarding steps and multi-row security sections appear on none
-// of them — detail sits one click away, under specific links).
-// This page is SEVEN blocks: hero → trust strip → statement band
-// (carrying the problem in one line) → module overview (name +
-// one-line outcome each) → lifecycle strip (one line + the sample
-// story) → security strip (3 assurances) → enquiry. The full
-// 6-step lifecycle walkthrough, the module chapters and the
-// 4-step onboarding live on /product; all seven security rows
-// live on /security. Nothing was deleted — it moved, and each
-// strip links to it with a specific label.
-//
-// It carries exactly ONE link to the login page — the "Log in" pill
-// in the floating nav. There are no separate owner/agent/customer
-// login links anywhere; one login serves everyone, and the account's
-// role decides what opens.
+// Login: the page carries THREE links to the login page — the
+// "Log in" pill in the floating nav, the Log in button in the hero
+// beside Book a demo, and the Log in button in the closing band.
+// One login serves everyone: there are no separate owner/agent/
+// customer login links anywhere, and the account's role decides
+// what opens.
 //
 // Type system (homepage scope only, applied inside this page's
 // wrapper): Fraunces for display headlines, IBM Plex Sans for body,
@@ -91,20 +84,23 @@ export const metadata: Metadata = {
 // (emerald shades only). Sections below the hero sit on warm ivory
 // #FAF7F0; text ink is a green-tinted near-black #14231C.
 //
-// Contrast (WCAG, computed 2026-11-11 — see homepage-fintech-bg-report):
-// on ivory, ink 15.25:1, ink/70 5.83:1, ink/64 4.85:1 — every text
-// token clears 4.5:1 on ivory, white and the deeper alt ivory
-// #F3EEE2 (worst case ink/64 on alt ivory: 4.69:1). On the green
-// #0A3D2C, ivory 11.43:1, ivory/75 7.11:1, ivory/65 5.77:1,
-// emerald #34D399 6.36:1. Over the hero's designed background the
-// surface is deterministic, so the check is exact, not sampled:
-// against a worst-case bound (the lightest base stop #0A3D2C with
-// the full top light and a contour allowance composited over it),
-// white text computes 8.70:1, the ivory/95 sub 7.52:1, the ivory/85
-// figcaption 6.40:1, the ivory/80 note under the CTAs 5.88:1, and
-// the tightest text on the page — the card's ivory/65 labels on
-// their glass — 5.26:1. Every body text clears 4.5:1 and every
-// large text 3:1, at the bound; real placements are darker.
+// Contrast (WCAG, recomputed 2026-11-29 for the rebuild): on ivory,
+// ink 15.25:1, ink/70 5.83:1, ink/64 4.85:1 — every text token
+// clears 4.5:1 on ivory, white and the deeper alt ivory #F3EEE2
+// (worst case ink/64 on alt ivory: 4.69:1); the emerald #047857
+// used for kickers and links on ivory is 5.13:1. On the green
+// #0A3D2C, ivory 11.43:1, ivory/75 7.16:1, ivory/65 5.77:1,
+// #34D399 6.36:1, #6EE7B7 8.03:1. Over the hero's designed surface
+// the check is a bound, not a sample — the lightest base stop
+// #0A3D2C with the full top light and a contour allowance
+// composited over it: white text 8.72:1, the ivory/95 support line
+// 7.55:1, the ivory/85 figcaption 6.40:1, the ivory/80 note under
+// the CTAs 5.90:1, and the "calm" accent #A7E8C9 6.24:1. The loan
+// card is solid now, so its text is exact, not bounded: white
+// 11.14:1 on its lightest stop #0C4430, ivory/75 6.59:1, and the
+// tightest text on the page — the card's ivory/65 labels — 5.36:1.
+// The chips sit on solid #04150E: ivory/65 7.77:1. Every body text
+// clears 4.5:1 and every large text 3:1.
 const INK = 'text-[#14231C]'
 const INK_2 = 'text-[#14231C]/70'
 const IVORY_T = 'text-[#FAF7F0]'
@@ -368,12 +364,13 @@ export default function Page() {
         <ContourField variant="hero" />
         <div aria-hidden="true" className="hp-grain pointer-events-none absolute inset-0 opacity-[0.05]" />
 
-        {/* Floating glass pill nav. On the right: a Book a demo text
-            link and the page's ONLY login link — Log in, the white
-            filled pill. One login serves every role. On phones the
-            link run collapses behind the menu button (the sheet it
-            opens carries the anchors and Book a demo — never a
-            second login link). */}
+        {/* Floating pill nav. On the right: a Book a demo text link
+            and the Log in pill — one of this page's three links to
+            the single login page (the hero button and the closing
+            band carry the other two). One login serves every role.
+            On phones the link run collapses behind the menu button;
+            the sheet it opens carries the anchors and Book a demo —
+            never a login link. */}
         <header className="relative z-20">
           <div className={`${CONTAINER} pt-4 sm:pt-6`}>
             <div className="flex h-16 items-center justify-between gap-3 rounded-full border border-white/20 bg-[#04150E]/45 py-2 pl-5 pr-2 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.55)] backdrop-blur-md sm:pl-6">
@@ -406,33 +403,85 @@ export default function Page() {
           </div>
         </header>
 
-        <div id="top" className={`relative z-10 ${CONTAINER} flex flex-col items-center pb-24 pt-8 text-center lg:pb-32 lg:pt-16`}>
-          {/* On phones the hero re-composes (mobile-layout research
-              §8.1): eyebrow → headline → support → CTA → the card
-              peeking into the first viewport. The desktop order —
-              eyebrow, card, headline — is restored at lg by the
-              order classes on the figure and the headline block;
-              nothing about the desktop composition changes. The
-              eyebrow's blur also drops on phones: the mobile glass
-              budget is the pill and the card only. */}
-          <p className="order-1 inline-flex h-9 items-center rounded-full border border-white/25 bg-[#04150E]/40 px-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FAF7F0] backdrop-blur-md max-lg:backdrop-blur-none">
-            For NBFCs &amp; Microfinance Teams
-          </p>
+        {/* The hero composition (rebuilt 2026-11-29): two columns on
+            desktop — the argument on the left (eyebrow, headline,
+            support, actions), the product on the right — collapsing
+            to one left-aligned column on phones in the order the
+            mobile research budgets: eyebrow → headline → support →
+            actions → the loan card peeking into the first viewport.
+            Nothing is centred; the page's editorial line starts here. */}
+        <div id="top" className={`relative z-10 ${CONTAINER} flex flex-col pb-24 pt-8 lg:grid lg:grid-cols-12 lg:items-center lg:gap-12 lg:pb-32 lg:pt-16`}>
+          <div className="hp-reveal flex flex-col items-start lg:col-span-6">
+            <p className="inline-flex h-9 items-center rounded-full border border-white/25 bg-[#04150E]/50 px-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FAF7F0]">
+              For NBFCs &amp; Microfinance Teams
+            </p>
+            <h1 className={`mt-6 max-w-[17ch] ${SERIF} text-[2.125rem] font-medium leading-[1.1] text-white sm:text-6xl lg:text-[4.3rem]`}>
+              Run your entire lending business in one <em className="italic text-[#A7E8C9]">calm</em> platform.
+            </h1>
+            {/* Mobile support line: the desktop line's first
+                sentence, verbatim — the full line runs to four
+                lines at 360px and pushes the card out of the first
+                viewport (research §8.1 budgets the support line at
+                ≤2 lines). The desktop line below is untouched. */}
+            <p className="mt-4 max-w-[62ch] text-base leading-[1.55] text-[#FAF7F0]/95 lg:hidden">
+              Origination, approval, disbursal, collections, the ledger and
+              reports — the whole life of a loan in one system.
+            </p>
+            <p className="mt-6 max-w-[62ch] text-lg leading-[1.6] text-[#FAF7F0]/95 max-lg:hidden">
+              Origination, approval, disbursal, collections, the ledger and reports —
+              the whole life of a loan in one system, replacing the Excel sheets and
+              disconnected tools the work is spread across today.
+            </p>
+            {/* The actions, in the order a visitor needs them: the
+                demo first, then the way in for everyone who already
+                has an account — the hero's Log in button, a proper
+                secondary beside the primary, taking every role to
+                the one login page — and the quiet way down the page
+                last, as a text link, not a third pill. On phones the
+                two buttons run full width at the page's 52px mobile
+                button height; the link stays a 44px line under them. */}
+            <div className="mt-8 flex w-full flex-col items-start gap-2 lg:mt-10 lg:w-auto lg:flex-row lg:flex-wrap lg:items-center lg:gap-4">
+              <a
+                href="#enquire"
+                className={`inline-flex h-12 items-center justify-center rounded-full bg-white px-7 text-base font-semibold text-[#0A3D2C] ${HOVER} hover:bg-[#FAF7F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#06231A] max-lg:h-[52px] max-lg:w-full`}
+              >
+                Book a demo
+              </a>
+              <a
+                href="/login"
+                className={`inline-flex h-12 items-center justify-center rounded-full border border-white/35 bg-white/5 px-7 text-base font-medium text-white ${HOVER} hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white max-lg:h-[52px] max-lg:w-full`}
+              >
+                Log in
+              </a>
+              <a
+                href="#lifecycle"
+                className={`inline-flex h-12 items-center px-2 text-base font-medium text-white underline underline-offset-4 ${HOVER} hover:text-[#A7E8C9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full max-lg:h-11`}
+              >
+                See how it works
+              </a>
+            </div>
+            <p className="mt-5 text-sm leading-[1.5] text-[#FAF7F0]/80">
+              A working session on sample data, run by our team. No commitment.
+            </p>
+          </div>
 
-          {/* The loan card group — the product, floating on the
-              contoured surface. The two glass chips sit beside the
-              card on wide screens and stack beneath it on smaller
-              ones. All three carry sample figures; the caption is
-              attached to the group as its figcaption. HeroTilt adds
-              the research-spec subtle 3D (tilt ≤5°/4°, chip
-              parallax ±8px, gated on fine pointer + no-preference
-              motion); without JS — or on touch, or under reduced
-              motion — the group is exactly this static composition.
-              The card's shadow alpha rides on --hp-shadow, which
-              HeroTilt deepens slightly as the tilt grows. */}
-          <figure id="product" className="hp-reveal relative order-3 mt-8 w-full max-w-[35rem] scroll-mt-24 lg:order-2 lg:mt-10">
+          {/* The loan card group — the product, on the contoured
+              surface. The card is solid now (the rebuild retired the
+              glass): a deep-green panel with a hairline top light,
+              and the two figures that used to float beside it as
+              glass chips sit in a plain 2-up row directly beneath it
+              at every width. All three carry sample figures; the
+              caption is attached to the group as its figcaption.
+              HeroTilt adds the research-spec subtle 3D (tilt ≤5°/4°,
+              chip parallax ±8px, gated on fine pointer +
+              no-preference motion); without JS — or on touch, or
+              under reduced motion — the group is exactly this static
+              composition. The card's shadow alpha rides on
+              --hp-shadow, which HeroTilt deepens slightly as the
+              tilt grows. */}
+          <figure id="product" className="hp-reveal relative mt-10 w-full max-w-[35rem] scroll-mt-24 lg:col-span-6 lg:mt-0 lg:justify-self-end">
             <HeroTilt>
-            <div data-tilt-card className="relative overflow-hidden rounded-[24px] border border-white/25 bg-[linear-gradient(135deg,rgba(12,68,48,0.88),rgba(5,30,20,0.94))] p-5 text-left shadow-[0_40px_90px_-30px_rgba(0,0,0,var(--hp-shadow,0.65))] backdrop-blur-md [transform-style:preserve-3d] sm:p-8">
+            <div data-tilt-card className="relative overflow-hidden rounded-[24px] border border-white/25 bg-[linear-gradient(135deg,#0C4430_0%,#051E14_100%)] p-5 text-left shadow-[0_40px_90px_-30px_rgba(0,0,0,var(--hp-shadow,0.65))] [transform-style:preserve-3d] sm:p-8">
               <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/30" />
               <div className="flex items-start justify-between gap-6">
                 <span className="flex items-center gap-2.5">
@@ -465,22 +514,21 @@ export default function Page() {
               </div>
             </div>
 
-            {/* Chips on phones (research §8.2): no longer floating
-                glass — a 2-up row directly below the card, solid
-                fill, no backdrop-blur, figure first and the label
-                under it in sentence case (the caps label cannot fit
-                one line at 154px). The suffix word and the third
-                line wait for the wider layouts, where the chips
-                float beside the card as before. */}
-            <div className="mt-4 grid grid-cols-2 items-stretch gap-3 lg:flex lg:flex-row lg:justify-center xl:contents">
-              <div data-tilt-chip className="rounded-[20px] border border-white/20 bg-[#04150E]/55 px-5 py-4 text-left shadow-[0_24px_60px_-24px_rgba(0,0,0,0.6)] backdrop-blur-md max-lg:flex max-lg:flex-col max-lg:bg-[#04150E]/85 max-lg:px-3 max-lg:py-2.5 max-lg:backdrop-blur-none lg:w-64 xl:absolute xl:-left-[17.5rem] xl:top-14 xl:mt-0">
+            {/* The two figures, in their 2-up row under the card.
+                On phones the row is compact (research §8.2): solid
+                fill, figure first and the label under it in sentence
+                case (the caps label cannot fit one line at 154px),
+                and the suffix word and third line wait for the wider
+                layout, where the row reads in full. */}
+            <div className="mt-4 grid grid-cols-2 items-stretch gap-3">
+              <div data-tilt-chip className="rounded-[20px] border border-white/20 bg-[#04150E] px-5 py-4 text-left shadow-[0_24px_60px_-24px_rgba(0,0,0,0.6)] max-lg:flex max-lg:flex-col max-lg:px-3 max-lg:py-2.5">
                 <p className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${IVORY_3} max-lg:order-2 max-lg:mt-1 max-lg:text-[13px] max-lg:font-medium max-lg:normal-case max-lg:tracking-normal`}>Today’s collections</p>
                 <p className="mt-1.5 text-[15px] text-[#FAF7F0] max-lg:order-1 max-lg:mt-0">
                   <span className={`${MONO} text-xl font-medium text-white`}>₹20,075</span><span className="max-lg:hidden"> collected</span>
                 </p>
                 <p className={`mt-1 text-[13px] ${IVORY_2} max-lg:hidden`}>of ₹29,705.00 due today</p>
               </div>
-              <div data-tilt-chip className="rounded-[20px] border border-white/20 bg-[#04150E]/55 px-5 py-4 text-left shadow-[0_24px_60px_-24px_rgba(0,0,0,0.6)] backdrop-blur-md max-lg:flex max-lg:flex-col max-lg:bg-[#04150E]/85 max-lg:px-3 max-lg:py-2.5 max-lg:backdrop-blur-none lg:w-64 xl:absolute xl:-right-[17.5rem] xl:top-32 xl:mt-0">
+              <div data-tilt-chip className="rounded-[20px] border border-white/20 bg-[#04150E] px-5 py-4 text-left shadow-[0_24px_60px_-24px_rgba(0,0,0,0.6)] max-lg:flex max-lg:flex-col max-lg:px-3 max-lg:py-2.5">
                 <p className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${IVORY_3} max-lg:order-2 max-lg:mt-1 max-lg:text-[13px] max-lg:font-medium max-lg:normal-case max-lg:tracking-normal`}>Portfolio ageing</p>
                 <p className="mt-1.5 text-[15px] text-[#FAF7F0] max-lg:order-1 max-lg:mt-0">
                   <span className={`${MONO} text-xl font-medium text-white`}>₹87,08,212</span><span className="max-lg:hidden"> outstanding</span>
@@ -492,43 +540,6 @@ export default function Page() {
 
             <figcaption className="mt-5 text-sm text-[#FAF7F0]/85">Sample data</figcaption>
           </figure>
-
-          <div className="hp-reveal order-2 flex flex-col items-center max-lg:w-full lg:order-3">
-            <h1 className={`mt-6 max-w-[17ch] ${SERIF} text-[2.125rem] font-medium leading-[1.1] text-white sm:text-6xl lg:mt-12 lg:text-[4.3rem]`}>
-              Run your entire lending business in one <em className="italic text-[#A7E8C9]">calm</em> platform.
-            </h1>
-            {/* Mobile support line: the desktop line's first
-                sentence, verbatim — the full line runs to four
-                lines at 360px and pushes the card out of the first
-                viewport (research §8.1 budgets the support line at
-                ≤2 lines). The desktop line below is untouched. */}
-            <p className="mt-4 max-w-[62ch] text-base leading-[1.55] text-[#FAF7F0]/95 lg:hidden">
-              Origination, approval, disbursal, collections, the ledger and
-              reports — the whole life of a loan in one system.
-            </p>
-            <p className="mt-6 max-w-[62ch] text-lg leading-[1.6] text-[#FAF7F0]/95 max-lg:hidden">
-              Origination, approval, disbursal, collections, the ledger and reports —
-              the whole life of a loan in one system, replacing the Excel sheets and
-              disconnected tools the work is spread across today.
-            </p>
-            <div className="mt-6 flex w-full flex-col items-center gap-2 sm:gap-4 lg:mt-9 lg:w-auto lg:flex-row lg:flex-wrap lg:justify-center">
-              <a
-                href="#enquire"
-                className={`inline-flex h-12 items-center justify-center rounded-full bg-white px-7 text-base font-semibold text-[#0A3D2C] ${HOVER} hover:bg-[#FAF7F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white max-lg:h-[52px] max-lg:w-full`}
-              >
-                Book a demo
-              </a>
-              <a
-                href="#lifecycle"
-                className={`inline-flex h-12 items-center rounded-full border border-white/35 bg-white/5 px-7 text-base font-medium text-white backdrop-blur-md ${HOVER} hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white max-lg:h-11 max-lg:border-transparent max-lg:bg-transparent max-lg:px-2 max-lg:underline max-lg:underline-offset-4 max-lg:backdrop-blur-none`}
-              >
-                See how it works
-              </a>
-            </div>
-            <p className="mt-5 text-sm leading-[1.5] text-[#FAF7F0]/80">
-              A working session on sample data, run by our team. No commitment.
-            </p>
-          </div>
         </div>
       </section>
 
@@ -574,26 +585,31 @@ export default function Page() {
         </div>
       </section>
 
-      {/* Module overview — the whole scope in four lines: each
-          module's name and its outcome. The chapters (intro, rows,
-          ledger fragment) live on /product. */}
+      {/* Module overview — the whole scope in four lines, set as an
+          editorial table: the head holds on the left while the rows
+          run beside it. Each module's name and its outcome; the
+          chapters (intro, rows, ledger fragment) live on /product. */}
       <section id="modules" className={`${CONTAINER} ${STRIP} scroll-mt-16`}>
-        <div className="mb-10">
-          <h2 className={`max-w-[26ch] ${SERIF} text-[2rem] font-medium leading-[1.08] tracking-[-0.01em] md:text-[2.4rem]`}>
-            Four modules. One ledger underneath.
-          </h2>
-          <p className={`mt-4 max-w-[65ch] text-lg leading-[1.55] ${INK_2}`}>
-            Each module is a part of the same working day, and each writes to —
-            and reads from — the same records.
-          </p>
-        </div>
-        <div className={`divide-y divide-[#14231C]/10 border-y ${HAIR}`}>
-          {MODULE_OUTCOMES.map((mod) => (
-            <div key={mod.title} className="grid items-baseline gap-1.5 py-6 md:grid-cols-[20rem_1fr] md:gap-x-12">
-              <h3 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#047857]">{mod.title}</h3>
-              <p className={`${SERIF} text-[1.4rem] font-medium leading-snug`}>{mod.outcome}</p>
+        <div className="lg:grid lg:grid-cols-12 lg:gap-12">
+          <div className="mb-10 lg:col-span-4 lg:mb-0">
+            <div className="lg:sticky lg:top-24">
+              <h2 className={`max-w-[26ch] ${SERIF} text-[2rem] font-medium leading-[1.08] tracking-[-0.01em] md:text-[2.4rem]`}>
+                Four modules. One ledger underneath.
+              </h2>
+              <p className={`mt-4 max-w-[65ch] text-lg leading-[1.55] ${INK_2}`}>
+                Each module is a part of the same working day, and each writes to —
+                and reads from — the same records.
+              </p>
             </div>
-          ))}
+          </div>
+          <div className={`divide-y divide-[#14231C]/10 border-y ${HAIR} lg:col-span-8`}>
+            {MODULE_OUTCOMES.map((mod) => (
+              <div key={mod.title} className="grid items-baseline gap-1.5 py-6 md:grid-cols-[20rem_1fr] md:gap-x-12">
+                <h3 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#047857]">{mod.title}</h3>
+                <p className={`${SERIF} text-[1.4rem] font-medium leading-snug`}>{mod.outcome}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -628,53 +644,67 @@ export default function Page() {
               </li>
             ))}
           </ol>
-          <p className={`mt-7 max-w-[65ch] leading-[1.6] ${IVORY_2}`}>
-            Priya Sharma’s loan — ₹75,000 at 18% over 12 months, EMI ₹7,437.50 — is
-            followed through every stage, from her application to the report view.
-          </p>
-          <div className="mt-6 flex flex-wrap items-baseline gap-x-8 gap-y-2">
-            <p className={`text-sm ${IVORY_3}`}>Sample data</p>
-            <a
-              href="/product"
-              className={`inline-flex h-11 items-center font-medium text-[#6EE7B7] underline underline-offset-4 ${HOVER} hover:text-[#A7E8C9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm`}
-            >
-              See the full walkthrough →
-            </a>
+          {/* The sample story, set as a labelled exhibit: the one
+              loan this page follows, in a solid inset panel, its
+              Sample data tag and the way onward beside it. */}
+          <div className="mt-8 flex flex-col gap-4 rounded-[20px] border border-white/10 bg-[#06231A] p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+            <p className={`max-w-[62ch] leading-[1.6] ${IVORY_2}`}>
+              Priya Sharma’s loan — ₹75,000 at 18% over 12 months, EMI ₹7,437.50 — is
+              followed through every stage, from her application to the report view.
+            </p>
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+              <p className={`text-sm ${IVORY_3}`}>Sample data</p>
+              <a
+                href="/product"
+                className={`inline-flex h-11 items-center font-medium text-[#6EE7B7] underline underline-offset-4 ${HOVER} hover:text-[#A7E8C9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm`}
+              >
+                See the full walkthrough →
+              </a>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Security strip — the three assurances an evaluator checks
-          first, each in the first sentence of its full row. All
-          seven rows, stated as facts true of the product as it runs
-          today, are on /security. */}
+      {/* Security & compliance — the three assurances an evaluator
+          checks first, set as ruled rows beside the head, with the
+          boundary stated in the head's own column: it is the
+          section's thesis, not its footnote. Each assurance is the
+          first sentence of its full row; all seven rows, stated as
+          facts true of the product as it runs today, are on
+          /security. */}
       <section id="security" className={`${CONTAINER} ${STRIP} scroll-mt-16`}>
-        <div className="mb-10">
-          <h2 className={`max-w-[26ch] ${SERIF} text-[2rem] font-medium leading-[1.08] tracking-[-0.01em] md:text-[2.4rem]`}>
-            Security &amp; data
-          </h2>
-        </div>
-        <div className="grid gap-x-10 gap-y-10 md:grid-cols-3">
-          {SECURITY_STRIP.map((row) => (
-            <div key={row.title} className={`border-t ${HAIR} pt-6`}>
-              <h3 className={`${SERIF} text-[1.3rem] font-medium leading-snug`}>{row.title}</h3>
-              <p className={`mt-2.5 text-[15px] leading-[1.6] ${INK_2}`}>{row.desc}</p>
+        <div className="lg:grid lg:grid-cols-12 lg:gap-12">
+          <div className="mb-10 lg:col-span-4 lg:mb-0">
+            <div className="lg:sticky lg:top-24">
+              <h2 className={`max-w-[26ch] ${SERIF} text-[2rem] font-medium leading-[1.08] tracking-[-0.01em] md:text-[2.4rem]`}>
+                Security &amp; data
+              </h2>
+              <p className={`mt-5 max-w-[65ch] text-[15px] leading-[1.6] ${INK_2}`}>
+                One boundary, stated plainly: LoanOps is software. The lending
+                institution remains the regulated lender — LoanOps keeps the records
+                your auditors ask for.
+              </p>
             </div>
-          ))}
+          </div>
+          <div className="lg:col-span-8">
+            <div className={`divide-y divide-[#14231C]/10 border-y ${HAIR}`}>
+              {SECURITY_STRIP.map((row) => (
+                <div key={row.title} className="grid gap-1.5 py-6 md:grid-cols-[18rem_1fr] md:gap-x-10">
+                  <h3 className={`${SERIF} text-[1.3rem] font-medium leading-snug`}>{row.title}</h3>
+                  <p className={`text-[15px] leading-[1.6] ${INK_2} md:pt-1`}>{row.desc}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-8">
+              <a
+                href="/security"
+                className={`inline-flex h-11 items-center font-medium text-[#047857] underline underline-offset-4 ${HOVER} hover:text-[#0A3D2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3D2C] rounded-sm`}
+              >
+                See the full security detail →
+              </a>
+            </p>
+          </div>
         </div>
-        <p className={`mt-12 max-w-[65ch] text-[15px] leading-[1.6] ${INK_2}`}>
-          One boundary, stated plainly: LoanOps is software. The lending
-          institution remains the regulated lender — LoanOps keeps the records
-          your auditors ask for.
-        </p>
-        <p className="mt-4">
-          <a
-            href="/security"
-            className={`inline-flex h-11 items-center font-medium text-[#047857] underline underline-offset-4 ${HOVER} hover:text-[#0A3D2C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A3D2C] rounded-sm`}
-          >
-            See the full security detail →
-          </a>
-        </p>
       </section>
 
       {/* Enquire — on deep green, to close the page where it began.
@@ -724,7 +754,7 @@ export default function Page() {
                 .
               </p>
               <p className={`mt-4 text-sm leading-[1.5] ${IVORY_2}`}>
-                Already a customer? Use the Log in link at the top of this page.
+                Already a customer? Every Log in button on this page opens the same sign-in.
               </p>
             </div>
             <div className="lg:col-span-3">
@@ -736,9 +766,25 @@ export default function Page() {
               </p>
             </div>
           </div>
-          <p className={`mt-16 max-w-[24ch] ${SERIF} text-2xl font-medium leading-[1.18] ${IVORY_T} md:text-3xl`}>
-            Run your entire lending business in one calm platform.
-          </p>
+          {/* The closing band: the page's opening line, restated as
+              its last word — and beside it, the way in for everyone
+              who already has an account: the third of the page's
+              three Log in links, same single destination as the
+              pill at the top and the button in the hero. */}
+          <div className="mt-16 flex flex-col gap-6 border-t border-white/10 pt-10 md:flex-row md:items-center md:justify-between">
+            <p className={`max-w-[24ch] ${SERIF} text-2xl font-medium leading-[1.18] ${IVORY_T} md:text-3xl`}>
+              Run your entire lending business in one calm platform.
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+              <p className={`text-[15px] ${IVORY_2}`}>Already a customer?</p>
+              <a
+                href="/login"
+                className={`inline-flex h-12 items-center justify-center rounded-full border border-white/35 px-7 text-base font-medium text-white ${HOVER} hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white max-lg:w-full`}
+              >
+                Log in
+              </a>
+            </div>
+          </div>
         </div>
       </section>
       </main>
