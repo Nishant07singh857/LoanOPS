@@ -261,6 +261,18 @@ export async function checkRateLimit(
   const policy = customPolicy ?? RATE_LIMIT_POLICIES[scope]
   const normalizedKey = normalizeRateLimitKey(scope, keyParts)
 
+  // E2E ONLY escape hatch for the global scope: the Playwright suite drives
+  // the whole app from a single client identity (specs vary x-forwarded-for
+  // only on login calls), so every ordinary data call lands in ONE
+  // api_global bucket and the suite rate-limits itself at 300/min. The flag
+  // is set exclusively by playwright.config.ts (webServer.env) for the test
+  // server and must NEVER be set in production. It skips counting for
+  // api_global ONLY — auth, enquiry and every other scope behave identically
+  // with or without it, and with the flag absent behaviour is unchanged.
+  if (scope === 'api_global' && process.env.E2E_RELAX_GLOBAL_RATE_LIMIT === 'true') {
+    return { ok: true, remaining: policy.maxRequests, retryAfterSeconds: 0, limit: policy.maxRequests }
+  }
+
   const redis = getRedis()
   if (redis) {
     try {

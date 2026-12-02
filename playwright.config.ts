@@ -53,6 +53,15 @@ export default defineConfig({
     env: {
       DATABASE_URL: testDbUrl,
       NODE_ENV: 'test',
+      // The suite's ordinary data calls all share one client-IP bucket
+      // (specs send x-forwarded-for only on login calls), so the app's
+      // api_global limiter (300 req/min) trips on the suite itself late in
+      // a run. This flag relaxes ONLY that scope for this test server (see
+      // src/lib/server/rate-limit.ts). It is set here and nowhere else:
+      // this env reaches only the Playwright-booted server, which always
+      // runs against DATABASE_URL_TEST — production never starts from this
+      // config and must never set this flag.
+      E2E_RELAX_GLOBAL_RATE_LIMIT: 'true',
     },
   },
 });
