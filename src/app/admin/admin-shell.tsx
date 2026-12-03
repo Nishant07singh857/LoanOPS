@@ -75,6 +75,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <EnsureRole role="OWNER">
         <PortalLayout
           role="OWNER"
+          appearance="halo"
           navMode="sidebar"
           groups={groups}
           brand={OWNER_BRAND}

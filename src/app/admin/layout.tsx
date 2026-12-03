@@ -1,6 +1,14 @@
 import type { Metadata } from 'next'
+import { Inter } from 'next/font/google'
 import AdminShell from './admin-shell'
 import { requireSectionRole } from '@/lib/server/section-guard'
+
+// Inter is loaded for the admin (owner) section only — the halo-style
+// redesign of the owner console uses it, while /agent, /portal and the
+// marketing/auth pages keep their existing typefaces. The className is
+// applied to a wrapper around the admin shell so the font never leaks
+// into other sections.
+const inter = Inter({ subsets: ['latin'], display: 'swap' })
 
 // The owner console is an authenticated internal area: keep it out of
 // search indexes. The interactive shell itself is a client component
@@ -17,5 +25,9 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireSectionRole('OWNER')
-  return <AdminShell>{children}</AdminShell>
+  return (
+    <div className={inter.className}>
+      <AdminShell>{children}</AdminShell>
+    </div>
+  )
 }
