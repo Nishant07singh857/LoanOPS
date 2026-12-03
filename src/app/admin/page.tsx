@@ -5,25 +5,21 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
 import {
-  Banknote, TrendingUp, Wallet, AlertTriangle, Landmark, Activity,
-  FileText, Clock, ArrowRight, LayoutGrid, Plus, QrCode, FileCheck, ShieldCheck,
+  Banknote, Wallet, AlertTriangle, Landmark, Activity,
+  FileText, Clock, ArrowRight, Plus, QrCode, FileCheck, ShieldCheck,
 } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { SectionHeading } from '@/components/ui/section-heading'
-import { KPICard } from '@/components/ui/kpi-card'
 import { StatusBadge, formatStatus, statusToVariant } from '@/components/ui/status-badge'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
-import { formatPaiseToINRShort } from '@/lib/money'
+import { formatPaiseToINR, formatPaiseToINRShort } from '@/lib/money'
 import { cn } from '@/lib/utils'
 
 const PortfolioTrendChart = dynamic(() => import('@/components/charts/portfolio-trend-chart'), { ssr: false, loading: () => (<div className="h-full w-full animate-pulse rounded-xl bg-muted/40" aria-hidden="true" />) })
-const OverdueAgingChart = dynamic(() => import('@/components/charts/overdue-aging-chart'), { ssr: false, loading: () => (<div className="h-full w-full animate-pulse rounded-xl bg-muted/40" aria-hidden="true" />) })
 
 interface DashboardKPIs {
   totalDisbursed: string
@@ -66,6 +62,7 @@ interface AnalyticsData {
   outstandingTrend: { label: string; value: number }[]
   overdueTrend: { label: string; value: number }[]
   overdueAging: { bucket: string; count: number; amount: number }[]
+  collectionByMethod: { method: string; amount: string; count: number }[]
 }
 
 interface AuditItem {
@@ -75,6 +72,16 @@ interface AuditItem {
   entityId?: string
   description: string
   user?: { name: string; email: string } | null
+  createdAt: string
+}
+
+interface RecentPayment {
+  id: string
+  loanNumber: string
+  candidateName: string
+  amount: string
+  method: string
+  status: string
   createdAt: string
 }
 
@@ -182,6 +189,203 @@ function AssignAgentControl({ candidateId, candidateName }: { candidateId: strin
   )
 }
 
+/* ------------------------------------------------------------------ */
+/* Halo presentation primitives (owner-dashboard redesign).            */
+/* Colours are the approved mockup's: deep green #0A3D2C is the ink,   */
+/* cards are white on a #F4F4F6 canvas, colour is rationed to data.    */
+/* Small-text greys/greens are darkened one step from the mockup so    */
+/* every text pairing clears 4.5:1.                                    */
+/* ------------------------------------------------------------------ */
+
+const HALO_CARD = 'rounded-[24px] bg-white dark:bg-card shadow-[0_1px_3px_rgba(20,35,28,0.05)]'
+const HALO_LABEL = 'text-[#5F6B64] dark:text-muted-foreground'
+
+type ChipTone = 'mint' | 'amber' | 'grey' | 'red'
+
+const CHIP_TONES: Record<ChipTone, string> = {
+  mint: 'bg-[#E7F7EE] text-[#157347] dark:bg-emerald-400/15 dark:text-emerald-300',
+  amber: 'bg-[#FDF0DC] text-[#92400E] dark:bg-amber-400/15 dark:text-amber-300',
+  grey: 'bg-[#F1F1F3] text-[#5B5F65] dark:bg-muted dark:text-muted-foreground',
+  red: 'bg-[#FDECEC] text-[#B3261E] dark:bg-destructive/15 dark:text-red-300',
+}
+
+function Chip({ tone, children }: { tone: ChipTone; children: React.ReactNode }) {
+  return (
+    <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-[11px] sm:text-[11.5px] font-bold whitespace-nowrap', CHIP_TONES[tone])}>
+      {children}
+    </span>
+  )
+}
+
+function HaloKpi({ label, value, chip, note }: {
+  label: string
+  value: string
+  chip?: { tone: ChipTone; text: string }
+  note?: string
+}) {
+  return (
+    <div className={cn(HALO_CARD, 'p-4 sm:p-5 h-full')}>
+      <p className={cn('text-[10px] sm:text-[11.5px] font-semibold uppercase tracking-[0.05em]', HALO_LABEL)}>{label}</p>
+      <p className="mt-1.5 sm:mt-2 text-xl sm:text-[29px] leading-none font-extrabold tracking-tight tabular-nums text-[#14231C] dark:text-foreground">{value}</p>
+      {(chip || note) && (
+        <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
+          {chip && <Chip tone={chip.tone}>{chip.text}</Chip>}
+          {note && <span className={cn('text-[11px] sm:text-[11.5px]', HALO_LABEL)}>{note}</span>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function CardHead({ title, sub, right }: { title: string; sub?: string; right?: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div>
+        <h3 className="text-[15.5px] font-bold tracking-tight text-[#14231C] dark:text-foreground">{title}</h3>
+        {sub && <p className={cn('text-xs mt-0.5', HALO_LABEL)}>{sub}</p>}
+      </div>
+      {right}
+    </div>
+  )
+}
+
+/** Halo bar chart: monthly collections as ghost bars with the strongest
+ *  month picked out in deep green with a pill tooltip (the mockup's
+ *  signature move). Data is the analytics API's monthly collectionTrend. */
+function CollectionsBars({ data }: { data: { label: string; value: number }[] }) {
+  const total = data.reduce((s, d) => s + d.value, 0)
+  const max = Math.max(0, ...data.map((d) => d.value))
+  const selIdx = max > 0 ? data.findIndex((d) => d.value === max) : -1
+  if (total === 0) {
+    return <div className="h-full flex items-center justify-center text-sm text-muted-foreground">No collections recorded in the last 6 months</div>
+  }
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex flex-1 items-end gap-2 sm:gap-3.5 border-b border-dotted border-[#D8D8DC] dark:border-border px-1 pt-9">
+        {data.map((d, i) => (
+          <div
+            key={d.label}
+            className={cn('relative flex-1 rounded-t-[9px]', i === selIdx ? 'bg-[#0A3D2C]' : 'bg-[#E7EBE8] dark:bg-muted')}
+            style={{ height: `${Math.max(2, (d.value / max) * 100)}%` }}
+          >
+            {i === selIdx && (
+              <span className="absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0A3D2C] px-2.5 py-1 text-[11px] font-bold text-[#FAF7F0]">
+                {formatPaiseToINR(d.value)}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-2 sm:gap-3.5 px-1 pt-2">
+        {data.map((d, i) => (
+          <span key={d.label} className={cn('flex-1 text-center text-[11px] font-semibold', i === selIdx ? 'text-[#14231C] dark:text-foreground' : HALO_LABEL)}>
+            {d.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const METHOD_LABELS: Record<string, string> = {
+  CASH: 'Cash',
+  ONLINE_UPI: 'UPI',
+  ONLINE_NETBANKING: 'Net banking',
+  ONLINE_CARD: 'Card',
+  BANK_TRANSFER: 'Bank transfer',
+}
+
+const DONUT_COLORS = ['#0A3D2C', '#5B809C', '#34D399', '#E8B84B', '#A5AAAE']
+
+/** Thick-ring donut of collections by payment method — the analytics
+ *  API's collectionByMethod aggregation, in the mockup's donut style. */
+function MethodDonut({ data }: { data: { method: string; amount: string; count: number }[] }) {
+  const rows = data
+    .map((d) => ({ ...d, amt: Number(d.amount) }))
+    .filter((d) => d.amt > 0)
+    .sort((a, b) => b.amt - a.amt)
+  const total = rows.reduce((s, d) => s + d.amt, 0)
+  const totalCount = rows.reduce((s, d) => s + d.count, 0)
+  if (total === 0) {
+    return <p className="text-sm text-muted-foreground py-8 text-center">No collections recorded yet.</p>
+  }
+  const segs = rows.map((d, i) => ({
+    ...d,
+    pct: (d.amt / total) * 100,
+    color: DONUT_COLORS[i % DONUT_COLORS.length],
+    offset: 25 - rows.slice(0, i).reduce((s, x) => s + (x.amt / total) * 100, 0),
+  }))
+  return (
+    <div className="flex items-center gap-4 sm:gap-5">
+      <svg width="118" height="118" viewBox="0 0 42 42" className="shrink-0" role="img" aria-label={`Collections by method, total ${formatPaiseToINRShort(total)}`}>
+        <circle cx="21" cy="21" r="15.9" fill="none" stroke="#ECEEF0" strokeWidth="6" />
+        {segs.map((s) => (
+          <circle
+            key={s.method}
+            cx="21" cy="21" r="15.9" fill="none"
+            stroke={s.color} strokeWidth="6"
+            strokeDasharray={`${s.pct} ${100 - s.pct}`}
+            strokeDashoffset={s.offset}
+          />
+        ))}
+        <text x="21" y="20" textAnchor="middle" fontSize="6" fontWeight="800" className="fill-[#14231C] dark:fill-foreground">{formatPaiseToINRShort(total)}</text>
+        <text x="21" y="26.5" textAnchor="middle" fontSize="3.6" className="fill-[#5F6B64] dark:fill-muted-foreground">{totalCount} payments</text>
+      </svg>
+      <div className="flex-1 min-w-0">
+        {segs.map((s) => (
+          <div key={s.method} className="flex items-center gap-2 py-[5px] text-[12.5px]">
+            <span className="h-[9px] w-[9px] rounded-[3px] shrink-0" style={{ background: s.color }} />
+            <span className="truncate">{METHOD_LABELS[s.method] ?? s.method}</span>
+            <b className="ml-auto tabular-nums">{formatPaiseToINRShort(s.amt)}</b>
+            <span className={cn('w-[38px] text-right tabular-nums', HALO_LABEL)}>{s.pct.toFixed(0)}%</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const AGEING_COLORS = ['#5B809C', '#E8B84B', '#D97706', '#B45309', 'var(--destructive)']
+
+/** Overdue ageing as the mockup's stacked segmented bar + legend. Same
+ *  buckets, counts and amounts the recharts bar chart showed. */
+function AgeingBar({ data }: { data: { bucket: string; count: number; amount: number }[] }) {
+  const totalAmt = data.reduce((s, d) => s + d.amount, 0)
+  return (
+    <div>
+      <div className="flex h-3.5 rounded-full overflow-hidden bg-[#ECEEF0] dark:bg-muted" role="img" aria-label="Overdue amount by ageing bucket">
+        {totalAmt > 0 && data.map((d, i) => (
+          d.amount > 0 ? (
+            <div key={d.bucket} style={{ width: `${(d.amount / totalAmt) * 100}%`, background: AGEING_COLORS[i % AGEING_COLORS.length] }} />
+          ) : null
+        ))}
+      </div>
+      <div className="mt-2">
+        {data.map((d, i) => (
+          <div key={d.bucket} className="flex items-center gap-2 py-[5px] text-[12.5px]">
+            <span className="h-[9px] w-[9px] rounded-[3px] shrink-0" style={{ background: AGEING_COLORS[i % AGEING_COLORS.length] }} />
+            <span>{d.bucket}</span>
+            <span className={HALO_LABEL}>· {d.count} overdue</span>
+            <b className="ml-auto tabular-nums">{formatPaiseToINRShort(d.amount)}</b>
+            <span className={cn('w-[38px] text-right tabular-nums', HALO_LABEL)}>
+              {totalAmt > 0 ? `${((d.amount / totalAmt) * 100).toFixed(0)}%` : '—'}
+            </span>
+          </div>
+        ))}
+      </div>
+      {totalAmt === 0 && (
+        <p className="text-xs text-muted-foreground mt-2">No overdue installments right now.</p>
+      )}
+    </div>
+  )
+}
+
+function paymentChipTone(status: string): ChipTone {
+  if (status === 'ALLOCATED' || status === 'VERIFIED') return 'mint'
+  if (status === 'FAILED' || status === 'REJECTED') return 'red'
+  return 'grey'
+}
+
 export default function AdminDashboardPage() {
 
   const { data: kpis, isLoading: kpiLoading, isError: kpiError, refetch: refetchKpis } = useQuery({
@@ -204,7 +408,13 @@ export default function AdminDashboardPage() {
     queryFn: () => api.get<{ items: AuditItem[]; total: number }>('/api/owner/audit?page=1&pageSize=8'),
   })
 
+  const { data: paymentsData, isLoading: paymentsLoading, isError: paymentsError, refetch: refetchPayments } = useQuery({
+    queryKey: ['owner-payments-recent'],
+    queryFn: () => api.get<{ items: RecentPayment[]; total: number }>('/api/owner/payments?page=1&pageSize=5'),
+  })
+
   const aiAlerts = aiData?.items ?? []
+  const recentPayments = paymentsData?.items ?? []
   const recentActivity = (auditData?.items ?? [])
     .filter((a) => a.action !== 'LOGIN')
     .slice(0, 6).map((a) => ({
@@ -225,6 +435,10 @@ export default function AdminDashboardPage() {
     outstanding: analyticsData?.outstandingTrend[i]?.value ?? 0,
   }))
 
+  const collectionTrend = analyticsData?.collectionTrend ?? []
+  const collectionTotal = collectionTrend.reduce((s, d) => s + d.value, 0)
+  const collectionAvg = collectionTrend.length ? Math.round(collectionTotal / collectionTrend.length) : 0
+
   // Overdue aging — real buckets from /api/owner/analytics (computed
   // server-side from open OVERDUE installments). The zero array is only
   // the loading placeholder before analytics arrive.
@@ -237,146 +451,100 @@ export default function AdminDashboardPage() {
   ]
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      <SectionHeading
-        title="Owner Dashboard"
-        description="Disbursements, collections, overdue loans and recent activity."
-        icon={<Activity className="h-5 w-5" />}
-        action={
-          <Button asChild variant="outline" size="sm" className="min-h-[44px] sm:min-h-8">
-            <Link href="/admin/reports"><FileCheck className="h-4 w-4" /> Reports</Link>
-          </Button>
-        }
-      />
+    <div className="flex flex-col gap-3.5 sm:gap-4">
+      {/* Heading (same title, description and Reports action as before) */}
+      <div className="order-0 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] sm:text-2xl font-extrabold tracking-tight text-[#14231C] dark:text-foreground">Owner Dashboard</h1>
+          <p className={cn('text-[13px] mt-1', HALO_LABEL)}>Disbursements, collections, overdue loans and recent activity.</p>
+        </div>
+        <Button asChild variant="outline" size="sm" className="min-h-[44px] sm:min-h-9 rounded-full self-start sm:self-auto">
+          <Link href="/admin/reports"><FileCheck className="h-4 w-4" /> Reports</Link>
+        </Button>
+      </div>
 
-      {/* Quick actions strip */}
-      <FadeIn>
-        <Card className="overflow-hidden border-border shadow-premium">
-          <CardContent className="p-4 sm:p-5">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-                  <LayoutGrid className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="font-semibold text-sm sm:text-base">Quick actions</p>
-                  <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                    Originate a loan, share an application link, or review pending applications.
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button asChild size="sm" className="min-h-[44px] sm:min-h-8">
-                  <Link href="/admin/create-loan"><Plus className="h-4 w-4" /> Create Loan</Link>
-                </Button>
-                <Button asChild variant="outline" size="sm" className="min-h-[44px] sm:min-h-8">
-                  <Link href="/admin/create-loan"><QrCode className="h-4 w-4" /> Generate QR Link</Link>
-                </Button>
-                <Button asChild variant="outline" size="sm" className="min-h-[44px] sm:min-h-8">
-                  <Link href="/admin/applications"><FileText className="h-4 w-4" /> Review Applications</Link>
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </FadeIn>
-
-      {/* KPI grid */}
+      {/* KPI grid — first on phones (per the phone mockup), second on desktop.
+          All eight KPIs are the dashboard API's; chips/notes are other real
+          fields from the same payload, never invented deltas. */}
       {kpiError ? (
-        <Card className="border-destructive/40 bg-destructive/5 shadow-premium">
-          <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <AlertTriangle className="h-5 w-5 text-destructive flex-shrink-0" />
-              <div>
-                <p className="text-sm font-semibold">Failed to load dashboard metrics</p>
-                <p className="text-xs text-muted-foreground">Please check your connection and try again.</p>
-              </div>
+        <div className={cn(HALO_CARD, 'order-1 lg:order-2 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-destructive/30')}>
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="h-5 w-5 text-destructive flex-shrink-0" />
+            <div>
+              <p className="text-sm font-semibold">Failed to load dashboard metrics</p>
+              <p className="text-xs text-muted-foreground">Please check your connection and try again.</p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => refetchKpis()} className="min-h-[44px] sm:min-h-8">
-              Retry
-            </Button>
-          </CardContent>
-        </Card>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => refetchKpis()} className="min-h-[44px] sm:min-h-9 rounded-full">
+            Retry
+          </Button>
+        </div>
       ) : (
-      <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4" role={kpiLoading ? 'status' : undefined} aria-label={kpiLoading ? 'Loading dashboard KPIs' : undefined}>
+      <StaggerContainer className="order-1 lg:order-2 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3" role={kpiLoading ? 'status' : undefined} aria-label={kpiLoading ? 'Loading dashboard KPIs' : undefined}>
         {kpiLoading || !kpis ? (
           Array.from({ length: 8 }).map((_, i) => (
             <StaggerItem key={i}>
-              <Card className="shadow-premium"><CardContent className="p-4 space-y-2"><Skeleton className="h-4 w-24" /><Skeleton className="h-7 w-20" /><Skeleton className="h-3 w-16" /></CardContent></Card>
+              <div className={cn(HALO_CARD, 'p-4 sm:p-5 space-y-2')}>
+                <Skeleton className="h-4 w-24" /><Skeleton className="h-7 w-20" /><Skeleton className="h-3 w-16" />
+              </div>
             </StaggerItem>
           ))
         ) : (
           <>
             <StaggerItem>
-              <KPICard
+              <HaloKpi
                 label="Total Disbursed"
                 value={formatPaiseToINRShort(Number(kpis.totalDisbursed))}
-                icon={<Banknote className="h-5 w-5" />}
-                variant="default"
-               
+                note={`Across ${kpis.activeLoans + kpis.completedLoans} loans`}
               />
             </StaggerItem>
             <StaggerItem>
-              <KPICard
+              <HaloKpi
                 label="Outstanding Principal"
                 value={formatPaiseToINRShort(Number(kpis.outstandingPrincipal))}
-                icon={<Wallet className="h-5 w-5" />}
-                variant="info"
-               
+                note={`On ${kpis.activeLoans} active loans`}
               />
             </StaggerItem>
             <StaggerItem>
-              <KPICard
+              <HaloKpi
                 label="Total Collected"
                 value={formatPaiseToINRShort(Number(kpis.totalCollected))}
-                icon={<TrendingUp className="h-5 w-5" />}
-                variant="success"
-               
+                note={`Collection rate ${kpis.collectionRate.toFixed(1)}%`}
               />
             </StaggerItem>
             <StaggerItem>
-              <KPICard
+              <HaloKpi
                 label="Total Overdue"
                 value={formatPaiseToINRShort(Number(kpis.totalOverdue))}
-                icon={<AlertTriangle className="h-5 w-5" />}
-                variant="destructive"
-               
+                chip={{ tone: 'amber', text: `${kpis.paymentsOverdue} installments` }}
               />
             </StaggerItem>
             <StaggerItem>
-              <KPICard
+              <HaloKpi
                 label="Active Loans"
                 value={String(kpis.activeLoans)}
-                icon={<Landmark className="h-5 w-5" />}
-                variant="default"
-               
+                chip={{ tone: 'grey', text: `${kpis.completedLoans} completed` }}
               />
             </StaggerItem>
             <StaggerItem>
-              <KPICard
+              <HaloKpi
                 label="Collection Rate"
                 value={`${kpis.collectionRate.toFixed(1)}%`}
-                icon={<Activity className="h-5 w-5" />}
-                variant="success"
-               
+                note="of disbursed principal"
               />
             </StaggerItem>
             <StaggerItem>
-              <KPICard
+              <HaloKpi
                 label="Pending Applications"
                 value={String(kpis.pendingApplications)}
-                icon={<FileText className="h-5 w-5" />}
-                variant="warning"
-               
+                chip={{ tone: 'grey', text: `${kpis.appsWaitingReview} awaiting review` }}
               />
             </StaggerItem>
             <StaggerItem>
-              <KPICard
+              <HaloKpi
                 label="Overdue Loans"
                 value={String(kpis.overdueLoans)}
-                icon={<AlertTriangle className="h-5 w-5" />}
-                variant="destructive"
-               
+                note="with overdue installments"
               />
             </StaggerItem>
           </>
@@ -384,78 +552,175 @@ export default function AdminDashboardPage() {
       </StaggerContainer>
       )}
 
-      {/* Charts row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+      {/* Quick actions — the same three destinations the old strip card
+          carried, plus Collections, as the mockup's 4-up tile row. */}
+      <FadeIn className="order-2 lg:order-1">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+          <Link
+            href="/admin/create-loan"
+            className="rounded-[20px] bg-[#0A3D2C] text-[#FAF7F0] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2.5 shadow-[0_1px_3px_rgba(20,35,28,0.05)] min-h-[44px]"
+          >
+            <span className="h-9 w-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <Plus className="h-[18px] w-[18px]" />
+            </span>
+            <span>
+              <span className="block text-[13.5px] font-semibold leading-tight">Create Loan</span>
+              <span className="hidden sm:block text-[11px] text-[#FAF7F0]/70 mt-0.5">Originate a loan</span>
+            </span>
+          </Link>
+          <Link
+            href="/admin/create-loan"
+            className={cn(HALO_CARD, 'rounded-[20px] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2.5 min-h-[44px]')}
+          >
+            <span className="h-9 w-9 rounded-xl bg-[#F1F1F3] dark:bg-muted text-[#0A3D2C] dark:text-primary flex items-center justify-center shrink-0">
+              <QrCode className="h-[18px] w-[18px]" />
+            </span>
+            <span>
+              <span className="block text-[13.5px] font-semibold leading-tight">Generate QR Link</span>
+              <span className="hidden sm:block text-[11px] text-[#5F6B64] dark:text-muted-foreground mt-0.5">Share an application link</span>
+            </span>
+          </Link>
+          <Link
+            href="/admin/applications"
+            className={cn(HALO_CARD, 'rounded-[20px] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2.5 min-h-[44px]')}
+          >
+            <span className="h-9 w-9 rounded-xl bg-[#F1F1F3] dark:bg-muted text-[#0A3D2C] dark:text-primary flex items-center justify-center shrink-0">
+              <FileText className="h-[18px] w-[18px]" />
+            </span>
+            <span>
+              <span className="block text-[13.5px] font-semibold leading-tight">Review Applications</span>
+              <span className="hidden sm:block text-[11px] text-[#5F6B64] dark:text-muted-foreground mt-0.5">Review pending applications</span>
+            </span>
+          </Link>
+          <Link
+            href="/admin/collections"
+            className={cn(HALO_CARD, 'rounded-[20px] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2.5 min-h-[44px]')}
+          >
+            <span className="h-9 w-9 rounded-xl bg-[#F1F1F3] dark:bg-muted text-[#0A3D2C] dark:text-primary flex items-center justify-center shrink-0">
+              <Wallet className="h-[18px] w-[18px]" />
+            </span>
+            <span>
+              <span className="block text-[13.5px] font-semibold leading-tight">Collections</span>
+              <span className="hidden sm:block text-[11px] text-[#5F6B64] dark:text-muted-foreground mt-0.5">Verify cash &amp; track PTPs</span>
+            </span>
+          </Link>
+        </div>
+      </FadeIn>
+
+      {/* Collections by month + collections by method */}
+      <div className="order-3 grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
         <FadeIn className="lg:col-span-2">
-          <Card className="border-border shadow-premium">
-            <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 space-y-0 pb-2">
+          <div className={cn(HALO_CARD, 'p-5 sm:p-6 h-full')}>
+            <CardHead
+              title="Collections by Month"
+              sub={analyticsData ? `Avg ${formatPaiseToINRShort(collectionAvg)} / month · last 6 months` : 'Last 6 months'}
+              right={analyticsData && collectionTotal > 0 ? <Chip tone="grey">Total {formatPaiseToINRShort(collectionTotal)}</Chip> : undefined}
+            />
+            <div className="h-[240px] sm:h-[260px] mt-2">
+              {analyticsLoading ? (
+                <div className="h-full flex items-center justify-center text-sm text-muted-foreground" role="status" aria-label="Loading collections chart">
+                  Loading chart…
+                </div>
+              ) : analyticsError ? (
+                <div className="h-full flex flex-col items-center justify-center gap-2 text-center">
+                  <p className="text-sm text-destructive font-medium">Failed to load analytics</p>
+                  <Button variant="outline" size="sm" onClick={() => refetchAnalytics()} className="min-h-[44px] sm:min-h-9 rounded-full">
+                    Retry
+                  </Button>
+                </div>
+              ) : (
+                <CollectionsBars data={collectionTrend} />
+              )}
+            </div>
+          </div>
+        </FadeIn>
+
+        <FadeIn delay={0.1}>
+          <div className={cn(HALO_CARD, 'p-5 sm:p-6 h-full')}>
+            <CardHead title="Collections by Method" sub="All allocated payments" />
+            <div className="mt-4">
+              {analyticsLoading ? (
+                <div className="py-8 flex items-center justify-center text-sm text-muted-foreground" role="status" aria-label="Loading collections by method">
+                  Loading…
+                </div>
+              ) : analyticsError ? (
+                <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
+                  <p className="text-sm text-destructive font-medium">Failed to load analytics</p>
+                  <Button variant="outline" size="sm" onClick={() => refetchAnalytics()} className="min-h-[44px] sm:min-h-9 rounded-full">
+                    Retry
+                  </Button>
+                </div>
+              ) : (
+                <MethodDonut data={analyticsData?.collectionByMethod ?? []} />
+              )}
+            </div>
+          </div>
+        </FadeIn>
+      </div>
+
+      {/* Portfolio trend + overdue ageing */}
+      <div className="order-4 grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
+        <FadeIn className="lg:col-span-2">
+          <div className={cn(HALO_CARD, 'p-5 sm:p-6 h-full')}>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-2">
               <div>
-                <CardTitle className="text-base sm:text-lg">Portfolio Trend</CardTitle>
-                <CardDescription className="text-xs sm:text-sm">Disbursed vs Collected vs Outstanding (₹)</CardDescription>
+                <h3 className="text-[15.5px] font-bold tracking-tight text-[#14231C] dark:text-foreground">Portfolio Trend</h3>
+                <p className={cn('text-xs mt-0.5', HALO_LABEL)}>Disbursed vs Collected vs Outstanding (₹)</p>
               </div>
               <div className="flex flex-wrap items-center gap-3 text-[10px] sm:text-xs">
                 <Legend4 color="var(--chart-1)" label="Disbursed" />
                 <Legend4 color="var(--chart-2)" label="Collected" />
                 <Legend4 color="var(--chart-3)" label="Outstanding" />
               </div>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[260px] sm:h-[300px]">
-                {analyticsLoading ? (
-                  <div className="h-full flex items-center justify-center text-sm text-muted-foreground" role="status" aria-label="Loading portfolio trend chart">
-                    Loading chart…
-                  </div>
-                ) : analyticsError ? (
-                  <div className="h-full flex flex-col items-center justify-center gap-2 text-center">
-                    <p className="text-sm text-destructive font-medium">Failed to load analytics</p>
-                    <Button variant="outline" size="sm" onClick={() => refetchAnalytics()} className="min-h-[44px] sm:min-h-8">
-                      Retry
-                    </Button>
-                  </div>
-                ) : portfolioTrend.length === 0 ? (
-                  <div className="h-full flex items-center justify-center text-sm text-muted-foreground">No trend data available yet</div>
-                ) : (
-                  <PortfolioTrendChart data={portfolioTrend} />
-                )}
-              </div>
-            </CardContent>
-          </Card>
+            </div>
+            <div className="h-[260px] sm:h-[300px]">
+              {analyticsLoading ? (
+                <div className="h-full flex items-center justify-center text-sm text-muted-foreground" role="status" aria-label="Loading portfolio trend chart">
+                  Loading chart…
+                </div>
+              ) : analyticsError ? (
+                <div className="h-full flex flex-col items-center justify-center gap-2 text-center">
+                  <p className="text-sm text-destructive font-medium">Failed to load analytics</p>
+                  <Button variant="outline" size="sm" onClick={() => refetchAnalytics()} className="min-h-[44px] sm:min-h-9 rounded-full">
+                    Retry
+                  </Button>
+                </div>
+              ) : portfolioTrend.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-sm text-muted-foreground">No trend data available yet</div>
+              ) : (
+                <PortfolioTrendChart data={portfolioTrend} />
+              )}
+            </div>
+          </div>
         </FadeIn>
 
         <FadeIn delay={0.1}>
-          <Card className="border-border shadow-premium h-full">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base sm:text-lg">Overdue Aging</CardTitle>
-              <CardDescription className="text-xs sm:text-sm">Buckets by days past due</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[260px] sm:h-[300px]">
-                <OverdueAgingChart data={overdueAging} />
-              </div>
-            </CardContent>
-          </Card>
+          <div className={cn(HALO_CARD, 'p-5 sm:p-6 h-full')}>
+            <CardHead title="Overdue Aging" sub="Buckets by days past due" />
+            <div className="mt-4">
+              <AgeingBar data={overdueAging} />
+            </div>
+          </div>
         </FadeIn>
       </div>
 
-      {/* risk alerts + Recent activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+      {/* Risk alerts + recent activity */}
+      <div className="order-5 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
         <FadeIn>
-          <Card className="border-border shadow-premium h-full">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                    <AlertTriangle className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base sm:text-lg">Risk alerts</CardTitle>
-                    <CardDescription className="text-xs">Overdue loans, broken promises-to-pay and missed installments</CardDescription>
-                  </div>
+          <div className={cn(HALO_CARD, 'p-5 sm:p-6 h-full')}>
+            <div className="flex items-center justify-between gap-3 flex-wrap pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-[11px] bg-[#F1F1F3] dark:bg-muted text-[#0A3D2C] dark:text-primary flex items-center justify-center">
+                  <AlertTriangle className="h-5 w-5" />
                 </div>
-                <StatusBadge variant="AI_HIGH">{aiAlerts.length} active</StatusBadge>
+                <div>
+                  <h3 className="text-[15.5px] font-bold tracking-tight text-[#14231C] dark:text-foreground">Risk alerts</h3>
+                  <p className={cn('text-xs', HALO_LABEL)}>Overdue loans, broken promises-to-pay and missed installments</p>
+                </div>
               </div>
-            </CardHeader>
-            <CardContent className="space-y-3 max-h-[440px] overflow-y-auto no-scrollbar">
+              <StatusBadge variant="AI_HIGH">{aiAlerts.length} active</StatusBadge>
+            </div>
+            <div className="space-y-3 max-h-[440px] overflow-y-auto no-scrollbar">
               {aiLoading ? (
                 <div className="space-y-3" role="status" aria-label="Loading risk alerts">
                   {Array.from({ length: 3 }).map((_, i) => (
@@ -465,7 +730,7 @@ export default function AdminDashboardPage() {
               ) : aiError ? (
                 <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
                   <p className="text-sm text-destructive font-medium">Failed to load risk alerts</p>
-                  <Button variant="outline" size="sm" onClick={() => refetchAi()} className="min-h-[44px] sm:min-h-8">
+                  <Button variant="outline" size="sm" onClick={() => refetchAi()} className="min-h-[44px] sm:min-h-9 rounded-full">
                     Retry
                   </Button>
                 </div>
@@ -481,7 +746,7 @@ export default function AdminDashboardPage() {
                     key={a.id}
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="rounded-2xl border border-border bg-card p-4 hover:border-primary/40 hover:shadow-premium transition-all"
+                    className="rounded-[20px] bg-[#F8F8F9] dark:bg-muted/40 p-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -505,7 +770,7 @@ export default function AdminDashboardPage() {
                           ))}
                         </ul>
                         {a.suggestedAction && (
-                          <div className="rounded-lg bg-muted/50 px-2.5 py-1.5 text-xs">
+                          <div className="rounded-lg bg-white dark:bg-background/50 px-2.5 py-1.5 text-xs">
                             <span className="text-muted-foreground">Suggested: </span>
                             <span className="font-medium text-foreground">{a.suggestedAction}</span>
                           </div>
@@ -525,17 +790,14 @@ export default function AdminDashboardPage() {
                   </motion.div>
                 ))
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </FadeIn>
 
         <FadeIn delay={0.05}>
-          <Card className="border-border shadow-premium h-full">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base sm:text-lg">Recent Activity</CardTitle>
-              <CardDescription className="text-xs sm:text-sm">Live audit log across the platform</CardDescription>
-            </CardHeader>
-            <CardContent className="max-h-[440px] overflow-y-auto no-scrollbar">
+          <div className={cn(HALO_CARD, 'p-5 sm:p-6 h-full')}>
+            <CardHead title="Recent Activity" sub="Live audit log across the platform" />
+            <div className="max-h-[440px] overflow-y-auto no-scrollbar mt-3">
               {auditLoading ? (
                 <div className="space-y-3" role="status" aria-label="Loading recent activity">
                   {Array.from({ length: 4 }).map((_, i) => (
@@ -545,7 +807,7 @@ export default function AdminDashboardPage() {
               ) : auditError ? (
                 <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
                   <p className="text-sm text-destructive font-medium">Failed to load recent activity</p>
-                  <Button variant="outline" size="sm" onClick={() => refetchAudit()} className="min-h-[44px] sm:min-h-8">
+                  <Button variant="outline" size="sm" onClick={() => refetchAudit()} className="min-h-[44px] sm:min-h-9 rounded-full">
                     Retry
                   </Button>
                 </div>
@@ -553,11 +815,11 @@ export default function AdminDashboardPage() {
                 <EmptyState icon={<Activity className="h-6 w-6" />} title="No activity yet" description="Audit log events will appear here as actions occur." />
               ) : (
                 <div className="relative">
-                  <div className="absolute left-[18px] top-2 bottom-2 w-px bg-border" />
+                  <div className="absolute left-[18px] top-2 bottom-2 w-px bg-[#ECECEF] dark:bg-border" />
                   <ul className="space-y-3">
                     {recentActivity.map((a) => (
                       <li key={a.id} className="flex items-start gap-3">
-                        <div className={cn('relative z-10 h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 ring-4 ring-background', activityTint[a.action] || activityTint[a.type] || 'bg-muted text-muted-foreground')}>
+                        <div className={cn('relative z-10 h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 ring-4 ring-white dark:ring-card', activityTint[a.action] || activityTint[a.type] || 'bg-muted text-muted-foreground')}>
                           {activityIcon[a.type] || <Activity className="h-3.5 w-3.5" />}
                         </div>
                         <div className="min-w-0 flex-1 pt-0.5">
@@ -579,43 +841,90 @@ export default function AdminDashboardPage() {
                   </ul>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </FadeIn>
       </div>
 
+      {/* Recent collections — latest payments from the existing owner
+          payments API, in the mockup's list style. */}
+      <FadeIn className="order-6">
+        <div className={cn(HALO_CARD, 'p-5 sm:p-6')}>
+          <CardHead
+            title="Recent Collections"
+            sub="Latest payments across the organisation"
+            right={<Link href="/admin/payments" className="text-[12.5px] font-semibold text-[#0A3D2C] dark:text-primary whitespace-nowrap">See all →</Link>}
+          />
+          <div className="mt-2">
+            {paymentsLoading ? (
+              <div className="space-y-3 pt-2" role="status" aria-label="Loading recent collections">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-12 w-full rounded-xl" />
+                ))}
+              </div>
+            ) : paymentsError ? (
+              <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
+                <p className="text-sm text-destructive font-medium">Failed to load recent collections</p>
+                <Button variant="outline" size="sm" onClick={() => refetchPayments()} className="min-h-[44px] sm:min-h-9 rounded-full">
+                  Retry
+                </Button>
+              </div>
+            ) : recentPayments.length === 0 ? (
+              <EmptyState icon={<Banknote className="h-6 w-6" />} title="No collections yet" description="Payments recorded by agents will appear here." />
+            ) : (
+              <ul>
+                {recentPayments.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 py-[11px] border-b border-[#F1F1F3] dark:border-border/60 last:border-b-0">
+                    <span className="h-[38px] w-[38px] rounded-full bg-[#EFF4F1] dark:bg-primary/10 text-[#0A3D2C] dark:text-primary flex items-center justify-center text-[12.5px] font-bold shrink-0">
+                      {p.candidateName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[13.5px] font-semibold truncate">{p.candidateName}</p>
+                      <p className={cn('text-[11.5px] truncate', HALO_LABEL)}>
+                        {p.loanNumber} · {METHOD_LABELS[p.method] ?? p.method} · {timeAgo(p.createdAt)}
+                      </p>
+                    </div>
+                    <div className="ml-auto text-right shrink-0">
+                      <b className="text-sm tabular-nums">{formatPaiseToINR(Number(p.amount))}</b>
+                      <span className="block mt-1">
+                        <Chip tone={paymentChipTone(p.status)}>{formatStatus(p.status)}</Chip>
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </FadeIn>
+
       {/* Operational summary */}
-      <FadeIn>
-        <Card className="border-border shadow-premium">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base sm:text-lg">Operational Snapshot</CardTitle>
-            <CardDescription className="text-xs sm:text-sm">Workflow counters across teams</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-              {[
-                { label: 'Apps awaiting review', value: kpis?.appsWaitingReview ?? 0, href: '/admin/applications', tint: 'text-warning' },
-                { label: 'Loans ready for disb.', value: kpis?.loansReadyForDisbursement ?? 0, href: '/admin/loans?status=PENDING_DISBURSEMENT', tint: 'text-info' },
-                { label: 'Payments due today', value: kpis?.paymentsDueToday ?? 0, href: '/admin/payments', tint: 'text-info' },
-                { label: 'PTP due today', value: kpis?.ptpDueToday ?? 0, href: '/admin/collections', tint: 'text-warning' },
-                { label: 'Broken PTPs', value: kpis?.brokenPtp ?? 0, href: '/admin/collections', tint: 'text-destructive' },
-                { label: 'Pending cash verify', value: kpis?.pendingCashVerification ?? 0, href: '/admin/collections', tint: 'text-warning' },
-              ].map((s) => (
-                <Link
-                  key={s.label}
-                  href={s.href}
-                  className="rounded-2xl border border-border bg-card p-4 hover:border-primary/40 hover:shadow-premium transition-all group flex flex-col justify-between min-h-[44px]"
-                >
-                  <p className="text-xs text-muted-foreground">{s.label}</p>
-                  <p className={cn('text-2xl font-bold tabular-nums mt-1', s.tint)}>{s.value}</p>
-                  <div className="flex items-center gap-1 mt-3 text-xs font-medium text-primary group-hover:underline">
-                    View <ArrowRight className="h-3.5 w-3.5" />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+      <FadeIn className="order-7">
+        <div className={cn(HALO_CARD, 'p-5 sm:p-6')}>
+          <CardHead title="Operational Snapshot" sub="Workflow counters across teams" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mt-4">
+            {[
+              { label: 'Apps awaiting review', value: kpis?.appsWaitingReview ?? 0, href: '/admin/applications', tint: 'text-warning' },
+              { label: 'Loans ready for disb.', value: kpis?.loansReadyForDisbursement ?? 0, href: '/admin/loans?status=PENDING_DISBURSEMENT', tint: 'text-info' },
+              { label: 'Payments due today', value: kpis?.paymentsDueToday ?? 0, href: '/admin/payments', tint: 'text-info' },
+              { label: 'PTP due today', value: kpis?.ptpDueToday ?? 0, href: '/admin/collections', tint: 'text-warning' },
+              { label: 'Broken PTPs', value: kpis?.brokenPtp ?? 0, href: '/admin/collections', tint: 'text-destructive' },
+              { label: 'Pending cash verify', value: kpis?.pendingCashVerification ?? 0, href: '/admin/collections', tint: 'text-warning' },
+            ].map((s) => (
+              <Link
+                key={s.label}
+                href={s.href}
+                className="rounded-[20px] bg-[#F8F8F9] dark:bg-muted/40 p-4 transition-all group flex flex-col justify-between min-h-[44px] hover:shadow-[0_2px_10px_rgba(20,35,28,0.07)]"
+              >
+                <p className={cn('text-xs', HALO_LABEL)}>{s.label}</p>
+                <p className={cn('text-2xl font-bold tabular-nums mt-1', s.tint)}>{s.value}</p>
+                <div className="flex items-center gap-1 mt-3 text-xs font-medium text-primary group-hover:underline">
+                  View <ArrowRight className="h-3.5 w-3.5" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
       </FadeIn>
     </div>
   )

@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import {
-  Bell, Menu, Search, Settings, LogOut, ChevronDown, Wallet, Moon, Sun
+  Bell, Menu, Search, Settings, LogOut, ChevronDown, Wallet, Moon, Sun, Plus
 } from 'lucide-react'
 import { useSession, type Role } from '@/lib/session'
 import { useTheme } from 'next-themes'
@@ -40,9 +40,17 @@ export interface PortalLayoutProps {
   children: React.ReactNode
   notifications?: { count: number }
   navMode: 'sidebar' | 'topbottom'
+  /**
+   * Visual appearance. 'halo' is the owner-console redesign (pale canvas,
+   * white shell, pill navigation, floating mobile pill nav) and is opted
+   * into by the admin shell only — agent and candidate shells keep the
+   * 'default' appearance exactly as before.
+   */
+  appearance?: 'default' | 'halo'
 }
 
-export function PortalLayout({ role, groups, brand, children, notifications, navMode }: PortalLayoutProps) {
+export function PortalLayout({ role, groups, brand, children, notifications, navMode, appearance = 'default' }: PortalLayoutProps) {
+  const halo = appearance === 'halo'
   const pathname = usePathname()
   const router = useRouter()
   const { user, logout } = useSession()
@@ -75,9 +83,15 @@ export function PortalLayout({ role, groups, brand, children, notifications, nav
 
   return (
     <TooltipProvider>
-      <div className="min-h-screen bg-background flex flex-col w-full overflow-x-hidden transition-colors duration-300">
+      <div className={cn(
+        "min-h-screen flex flex-col w-full overflow-x-hidden transition-colors duration-300",
+        halo ? "bg-[#F4F4F6] dark:bg-background text-[#14231C] dark:text-foreground" : "bg-background"
+      )}>
         {/* Top bar */}
-        <header className="sticky top-0 z-30 bg-background border-b border-border shadow-sm transition-all duration-300">
+        <header className={cn(
+          "sticky top-0 z-30 transition-all duration-300",
+          halo ? "bg-white dark:bg-card shadow-[0_1px_3px_rgba(20,35,28,0.06)]" : "bg-background border-b border-border shadow-sm"
+        )}>
           <div className="flex items-center justify-between gap-2 h-16 px-4 sm:px-6 max-w-full">
             <div className="flex items-center gap-3">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -91,10 +105,11 @@ export function PortalLayout({ role, groups, brand, children, notifications, nav
                     <Menu className="h-5 w-5" />
                   </Button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-[min(88vw,20rem)] p-0 flex flex-col glass">
+                <SheetContent side="left" className={cn("w-[min(88vw,20rem)] p-0 flex flex-col", halo ? "bg-white dark:bg-card" : "glass")}>
                   <SheetTitle className="sr-only">Navigation</SheetTitle>
                   <SidebarContent
                     brandHeader
+                    halo={halo}
                     groups={groups}
                     pathname={pathname}
                     onNavigate={() => setMobileOpen(false)}
@@ -110,12 +125,18 @@ export function PortalLayout({ role, groups, brand, children, notifications, nav
                 onClick={() => router.push('/')}
                 aria-label={`${brand.name} — go to home`}
               >
-                <div className={cn('h-9 w-9 rounded-xl flex items-center justify-center shadow-glow border border-amber-300/20 transition-transform duration-300 group-hover:scale-105 group-active:scale-95', brand.accentClass)}>
-                  <Wallet className="h-5 w-5 text-primary-foreground drop-shadow-md" />
+                <div className={cn(
+                  'h-9 w-9 flex items-center justify-center transition-transform duration-300 group-hover:scale-105 group-active:scale-95 shrink-0',
+                  halo ? 'rounded-[10px] bg-[#0A3D2C]' : 'rounded-xl shadow-glow border border-amber-300/20 ' + brand.accentClass
+                )}>
+                  <Wallet className={cn("h-5 w-5", halo ? "text-[#FAF7F0]" : "text-primary-foreground drop-shadow-md")} />
                 </div>
                 <div className="flex flex-col">
                   <p className="font-bold tracking-tight leading-none text-xs sm:text-sm max-w-[140px] sm:max-w-none truncate group-hover:text-primary transition-colors">{brand.name}</p>
-                  <p className="text-[9px] sm:text-[10px] text-amber-600 dark:text-amber-400 font-medium uppercase tracking-wider mt-0.5 max-w-[140px] sm:max-w-none truncate">{brand.subtitle}</p>
+                  <p className={cn(
+                    "text-[9px] sm:text-[10px] font-medium uppercase tracking-wider mt-0.5 max-w-[140px] sm:max-w-none truncate",
+                    halo ? "text-[#5F6B64] dark:text-muted-foreground" : "text-amber-600 dark:text-amber-400"
+                  )}>{brand.subtitle}</p>
                 </div>
               </button>
             </div>
@@ -169,13 +190,26 @@ export function PortalLayout({ role, groups, brand, children, notifications, nav
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search candidates, loans..."
                     aria-label="Search candidates and loans"
-                    className="w-full h-9 pl-9 pr-3 rounded-full bg-muted/50 border border-transparent hover:border-border text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-background transition-all duration-200 shadow-sm"
+                    className={cn(
+                      "w-full pl-9 pr-3 rounded-full border border-transparent text-base md:text-sm focus:outline-none transition-all duration-200",
+                      halo
+                        ? "h-10 bg-[#F1F1F3] dark:bg-muted/60 focus:ring-2 focus:ring-primary/25 focus:bg-white dark:focus:bg-background"
+                        : "h-9 bg-muted/50 hover:border-border focus:ring-2 focus:ring-primary/20 focus:bg-background shadow-sm"
+                    )}
                   />
                 </form>
               </div>
             )}
 
             <div className="flex items-center gap-1.5 sm:gap-2">
+              {halo && (
+                <Link
+                  href="/admin/create-loan"
+                  className="hidden md:inline-flex items-center gap-1.5 h-9 px-4 mr-1 rounded-full bg-[#0A3D2C] text-[#FAF7F0] text-[13px] font-semibold hover:bg-[#0d4a36] transition-colors"
+                >
+                  <Plus className="h-4 w-4" /> New loan
+                </Link>
+              )}
               {mounted && (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -213,16 +247,38 @@ export function PortalLayout({ role, groups, brand, children, notifications, nav
                   <p>{notifications?.count ? `${notifications.count} new notifications` : 'No new notifications'}</p>
                 </TooltipContent>
               </Tooltip>
-              <UserMenu user={user} initials={initials} onLogout={logout} />
+              <UserMenu user={user} initials={initials} onLogout={logout} halo={halo} />
             </div>
           </div>
+          {/* Halo (owner) mobile search — the same candidates/loans search
+              the desktop bar runs, presented as a full-width pill under
+              the header row on small screens. */}
+          {halo && useSidebar && role !== 'CANDIDATE' && (
+            <form onSubmit={handleSearchSubmit} className="md:hidden px-4 pb-3" role="search">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search candidates, loans..."
+                  aria-label="Search candidates and loans"
+                  className="w-full h-10 pl-9 pr-3 rounded-full bg-[#F1F1F3] dark:bg-muted/60 border border-transparent text-base focus:outline-none focus:ring-2 focus:ring-primary/25 focus:bg-white dark:focus:bg-background transition-all duration-200"
+                />
+              </div>
+            </form>
+          )}
         </header>
 
       {/* Body */}
       <div className="flex flex-1">
         {useSidebar && (
-          <aside className="hidden lg:flex flex-col w-64 xl:w-72 border-r border-border bg-sidebar sticky top-16 self-start h-[calc(100vh-4rem)] overflow-hidden transition-all duration-300">
+          <aside className={cn(
+            "hidden lg:flex flex-col w-64 xl:w-72 sticky top-16 self-start h-[calc(100vh-4rem)] overflow-hidden transition-all duration-300",
+            halo ? "bg-white dark:bg-card shadow-[1px_0_3px_rgba(20,35,28,0.04)]" : "border-r border-border bg-sidebar"
+          )}>
             <SidebarContent
+              halo={halo}
               groups={groups}
               pathname={pathname}
               onNavigate={() => {}}
@@ -245,10 +301,10 @@ export function PortalLayout({ role, groups, brand, children, notifications, nav
 
       {/* Bottom navigation */}
       {!useSidebar && (
-        <BottomNav items={bottomItems} pathname={pathname} className="md:hidden" />
+        <BottomNav items={bottomItems} pathname={pathname} className="md:hidden" halo={halo} />
       )}
       {useSidebar && (
-        <BottomNav items={bottomItems} pathname={pathname} className="lg:hidden" />
+        <BottomNav items={bottomItems} pathname={pathname} className="lg:hidden" halo={halo} />
       )}
       </div>
     </TooltipProvider>
@@ -257,7 +313,7 @@ export function PortalLayout({ role, groups, brand, children, notifications, nav
 
 
 function SidebarContent({
-  groups, pathname, onNavigate, brand, user, onLogout, className, brandHeader = false
+  groups, pathname, onNavigate, brand, user, onLogout, className, brandHeader = false, halo = false
 }: {
   groups: PortalNavGroup[]
   pathname: string
@@ -267,17 +323,24 @@ function SidebarContent({
   onLogout: () => void
   className?: string
   brandHeader?: boolean
+  halo?: boolean
 }) {
   return (
     <div className={cn("flex flex-col h-full min-h-0", className)}>
       {brandHeader && (
-        <div className="flex items-center gap-2.5 px-4 pt-4 pb-3 border-b border-sidebar-border/60 shrink-0">
-          <div className={cn('h-9 w-9 rounded-xl flex items-center justify-center shadow-glow border border-amber-300/20 shrink-0', brand.accentClass)}>
-            <Wallet className="h-5 w-5 text-primary-foreground drop-shadow-md" />
+        <div className={cn("flex items-center gap-2.5 px-4 pt-4 pb-3 shrink-0", halo ? "" : "border-b border-sidebar-border/60")}>
+          <div className={cn(
+            'h-9 w-9 flex items-center justify-center shrink-0',
+            halo ? 'rounded-[10px] bg-[#0A3D2C]' : 'rounded-xl shadow-glow border border-amber-300/20 ' + brand.accentClass
+          )}>
+            <Wallet className={cn("h-5 w-5", halo ? "text-[#FAF7F0]" : "text-primary-foreground drop-shadow-md")} />
           </div>
           <div className="flex flex-col min-w-0">
             <p className="font-bold tracking-tight leading-none text-sm truncate">{brand.name}</p>
-            <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium uppercase tracking-wider mt-0.5 truncate">{brand.subtitle}</p>
+            <p className={cn(
+              "text-[10px] font-medium uppercase tracking-wider mt-0.5 truncate",
+              halo ? "text-[#5F6B64] dark:text-muted-foreground" : "text-amber-600 dark:text-amber-400"
+            )}>{brand.subtitle}</p>
           </div>
         </div>
       )}
@@ -288,7 +351,10 @@ function SidebarContent({
       <nav aria-label="Sidebar navigation" data-lenis-prevent className="flex-1 min-h-0 overflow-y-auto sidebar-scroll py-1.5 px-2 space-y-1.5 pb-3">
         {groups.map((group) => (
           <div key={group.label}>
-            <p className="px-3 mb-0.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{group.label}</p>
+            <p className={cn(
+              "mb-0.5 font-semibold uppercase",
+              halo ? "px-3.5 text-[10.5px] font-bold tracking-[0.09em] text-[#5F6B64] dark:text-muted-foreground" : "px-3 text-[10px] text-muted-foreground tracking-wider"
+            )}>{group.label}</p>
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const active = pathname === item.href || (item.href !== '/admin' && item.href !== '/agent' && item.href !== '/portal' && pathname.startsWith(item.href + '/'))
@@ -299,18 +365,30 @@ function SidebarContent({
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-3 px-3 py-1 rounded-xl text-sm font-medium transition-all min-h-[36px]',
+                      'flex items-center gap-3 text-sm font-medium transition-all',
+                      halo ? 'rounded-full px-3.5 py-1 min-h-[40px]' : 'rounded-xl px-3 py-1 min-h-[36px]',
                       active
                         ? 'bg-primary text-primary-foreground font-semibold'
-                        : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                        : halo
+                          ? 'text-[#3D4A43] dark:text-sidebar-foreground hover:bg-[#F1F1F3] hover:text-[#14231C] dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground'
+                          : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                     )}
                   >
                     <span className="flex-shrink-0 h-4 w-4 flex items-center justify-center">{item.icon}</span>
                     <span className="flex-1 truncate">{item.label}</span>
                     {item.badge ? (
-                      <Badge variant="secondary" title={item.badgeLabel} aria-label={item.badgeLabel ? `${item.badge} ${item.badgeLabel}` : undefined} className={cn('ml-auto text-[10px] h-4 px-1 flex-shrink-0', active && 'bg-primary-foreground/20 text-primary-foreground')}>
-                        {item.badge}
-                      </Badge>
+                      halo ? (
+                        <span title={item.badgeLabel} aria-label={item.badgeLabel ? `${item.badge} ${item.badgeLabel}` : undefined} className={cn(
+                          'ml-auto inline-flex items-center rounded-full h-5 px-2 text-[11px] font-bold flex-shrink-0',
+                          active ? 'bg-white/20 text-[#FAF7F0]' : 'bg-[#E7F7EE] text-[#157347] dark:bg-emerald-400/15 dark:text-emerald-300'
+                        )}>
+                          {item.badge}
+                        </span>
+                      ) : (
+                        <Badge variant="secondary" title={item.badgeLabel} aria-label={item.badgeLabel ? `${item.badge} ${item.badgeLabel}` : undefined} className={cn('ml-auto text-[10px] h-4 px-1 flex-shrink-0', active && 'bg-primary-foreground/20 text-primary-foreground')}>
+                          {item.badge}
+                        </Badge>
+                      )
                     ) : null}
                   </Link>
                 )
@@ -320,10 +398,16 @@ function SidebarContent({
         ))}
       </nav>
 
-      <div className="p-2 border-t border-sidebar-border/60 shrink-0">
-        <div className="flex items-center gap-2 p-2 rounded-xl bg-sidebar-accent/50 border border-border/40">
-          <Avatar className="h-8 w-8 border border-amber-300/30">
-            <AvatarFallback className="bg-gradient-fintech text-primary-foreground text-[10px] font-semibold">
+      <div className={cn("shrink-0", halo ? "p-2.5" : "p-2 border-t border-sidebar-border/60")}>
+        <div className={cn(
+          "flex items-center gap-2 p-2",
+          halo ? "rounded-2xl bg-[#F4F4F6] dark:bg-sidebar-accent/50" : "rounded-xl bg-sidebar-accent/50 border border-border/40"
+        )}>
+          <Avatar className={cn("h-8 w-8", halo ? "" : "border border-amber-300/30")}>
+            <AvatarFallback className={cn(
+              "text-[10px] font-semibold",
+              halo ? "bg-[#0A3D2C] text-[#FAF7F0] font-bold" : "bg-gradient-fintech text-primary-foreground"
+            )}>
               {user?.name?.split(' ').map((p: string) => p[0]).join('').slice(0, 2).toUpperCase() || 'U'}
             </AvatarFallback>
           </Avatar>
@@ -340,7 +424,41 @@ function SidebarContent({
   )
 }
 
-function BottomNav({ items, pathname, className }: { items: PortalNavItem[]; pathname: string; className?: string }) {
+function BottomNav({ items, pathname, className, halo = false }: { items: PortalNavItem[]; pathname: string; className?: string; halo?: boolean }) {
+  if (halo) {
+    // Halo (owner) mobile nav: a floating deep-green pill. It carries the
+    // same first-five destinations the full-width bar carried — every
+    // other section stays reachable through the header drawer, exactly
+    // as before — with the active destination expanded into an ivory
+    // pill with its label, per the approved phone mockup.
+    return (
+      <nav aria-label="Bottom navigation" className={cn('fixed bottom-4 inset-x-0 z-30 flex justify-center px-4 pointer-events-none', className)}>
+        <div className="pointer-events-auto flex items-center gap-0.5 rounded-full bg-[#0A3D2C] p-1.5 shadow-[0_12px_28px_rgba(10,61,44,0.35)] max-w-full overflow-x-auto no-scrollbar">
+          {items.map((item) => {
+            const active = pathname === item.href || (item.href !== '/admin' && item.href !== '/portal' && item.href !== '/agent' && pathname.startsWith(item.href + '/'))
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                aria-label={item.label}
+                className={cn(
+                  'relative flex items-center justify-center gap-1.5 rounded-full min-h-[40px] transition-colors whitespace-nowrap',
+                  active ? 'bg-[#FAF7F0] text-[#0A3D2C] px-3.5 py-2 text-xs font-bold' : 'text-[#FAF7F0]/65 px-3 py-2'
+                )}
+              >
+                <span className="h-5 w-5 flex items-center justify-center">{item.icon}</span>
+                {active && <span>{item.label}</span>}
+                {item.badge ? (
+                  <span className={cn('absolute h-1.5 w-1.5 rounded-full bg-amber-400', active ? 'top-1.5 right-2' : 'top-1 right-1')} />
+                ) : null}
+              </Link>
+            )
+          })}
+        </div>
+      </nav>
+    )
+  }
   return (
     <nav aria-label="Bottom navigation" className={cn('fixed bottom-0 inset-x-0 z-30 bg-background border-t border-border pb-safe', className)}>
       <div className="grid gap-1 px-2 pt-2" style={{ gridTemplateColumns: `repeat(${items.length || 5}, minmax(0, 1fr))` }}>
@@ -376,7 +494,7 @@ function BottomNav({ items, pathname, className }: { items: PortalNavItem[]; pat
   )
 }
 
-function UserMenu({ user, initials, onLogout }: { user: any; initials: string; onLogout: () => void }) {
+function UserMenu({ user, initials, onLogout, halo = false }: { user: any; initials: string; onLogout: () => void; halo?: boolean }) {
   const [open, setOpen] = React.useState(false)
   const ref = React.useRef<HTMLDivElement>(null)
   const router = useRouter()
@@ -415,7 +533,10 @@ function UserMenu({ user, initials, onLogout }: { user: any; initials: string; o
         className="flex items-center gap-2 p-1 pr-2 min-h-[44px] sm:min-h-0 rounded-xl hover:bg-muted transition-colors"
       >
         <Avatar className="h-8 w-8">
-          <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">{initials}</AvatarFallback>
+          <AvatarFallback className={cn(
+            "text-xs font-semibold",
+            halo ? "bg-[#0A3D2C] text-[#FAF7F0] font-bold" : "bg-primary/10 text-primary"
+          )}>{initials}</AvatarFallback>
         </Avatar>
         <ChevronDown className="h-3.5 w-3.5 text-muted-foreground hidden sm:block" />
       </button>
