@@ -413,9 +413,9 @@ export default function AgentsPage() {
       </Dialog>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
+        <DialogContent className="rounded-[24px] border-transparent bg-white dark:bg-card p-5 sm:p-6 shadow-[0_1px_3px_rgba(20,35,28,0.05)]">
           <DialogHeader>
-            <DialogTitle>Create New Agent</DialogTitle>
+            <DialogTitle className="text-lg font-bold tracking-tight text-[#14231C] dark:text-foreground">Create New Agent</DialogTitle>
             <DialogDescription>Add a new collection agent. They will receive their ID and password.</DialogDescription>
           </DialogHeader>
           <CreateAgentForm
@@ -446,37 +446,55 @@ function CreateAgentForm({ onSubmit, onClose, submitting }: {
     onSubmit({ name, email, phone, employeeCode, zone, password })
   }
 
+  const fieldClass = 'h-12 rounded-xl bg-white dark:bg-background px-3.5 text-sm border-[#E2E5E2] dark:border-border shadow-none focus-visible:border-[#0A3D2C] focus-visible:ring-2 focus-visible:ring-[#0A3D2C]/25 dark:focus-visible:border-primary dark:focus-visible:ring-primary/25'
+  const labelClass = 'text-[13px] font-semibold text-[#14231C] dark:text-foreground'
+  const sectionHeadingClass = 'text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5F6B64] dark:text-muted-foreground'
+  const helperClass = 'text-xs text-[#5F6B64] dark:text-muted-foreground mt-1.5 leading-relaxed'
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <Label htmlFor="name">Full Name</Label>
-        <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required className="min-h-[44px] sm:min-h-9" />
-      </div>
-      <div>
-        <Label htmlFor="email">Email Address</Label>
-        <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="min-h-[44px] sm:min-h-9" />
-      </div>
-      <div>
-        <Label htmlFor="phone">Phone Number</Label>
-        <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required placeholder="e.g., 9876543210" className="min-h-[44px] sm:min-h-9" />
-      </div>
-      <div>
-        <Label htmlFor="employeeCode">Employee Code</Label>
-        <Input id="employeeCode" value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} required minLength={2} placeholder="e.g., AGT-001" className="min-h-[44px] sm:min-h-9" />
-        <p className="text-xs text-muted-foreground mt-1">Unique code for this agent (minimum 2 characters).</p>
-      </div>
-      <div>
-        <Label htmlFor="zone">Operating Zone</Label>
-        <Input id="zone" value={zone} onChange={(e) => setZone(e.target.value)} required minLength={2} placeholder="e.g., North Mumbai" className="min-h-[44px] sm:min-h-9" />
-      </div>
-      <div>
-        <Label htmlFor="password">Temporary Password</Label>
-        <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={10} className="min-h-[44px] sm:min-h-9" />
-        <p className="text-xs text-muted-foreground mt-1">Minimum 10 characters. Share it with the agent securely — they should change it after first login.</p>
-      </div>
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose} disabled={submitting} className="min-h-[44px] sm:min-h-9">Cancel</Button>
-        <Button type="submit" disabled={submitting} className="min-h-[44px] sm:min-h-9">{submitting ? 'Creating...' : 'Create Agent'}</Button>
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <fieldset className="space-y-4">
+        <legend className={sectionHeadingClass}>Agent details</legend>
+        <div className="space-y-1.5">
+          <Label htmlFor="name" className={labelClass}>Full Name <span aria-hidden="true" className="text-destructive">*</span></Label>
+          <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required className={fieldClass} />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="employeeCode" className={labelClass}>Employee Code <span aria-hidden="true" className="text-destructive">*</span></Label>
+            <Input id="employeeCode" value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} required minLength={2} placeholder="e.g., AGT-001" className={fieldClass} />
+            <p className={helperClass}>Unique code for this agent (minimum 2 characters).</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="zone" className={labelClass}>Operating Zone <span aria-hidden="true" className="text-destructive">*</span></Label>
+            <Input id="zone" value={zone} onChange={(e) => setZone(e.target.value)} required minLength={2} placeholder="e.g., North Mumbai" className={fieldClass} />
+          </div>
+        </div>
+      </fieldset>
+      <fieldset className="space-y-4">
+        <legend className={sectionHeadingClass}>Contact</legend>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="email" className={labelClass}>Email Address <span aria-hidden="true" className="text-destructive">*</span></Label>
+            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={fieldClass} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="phone" className={labelClass}>Phone Number <span aria-hidden="true" className="text-destructive">*</span></Label>
+            <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required placeholder="e.g., 9876543210" className={fieldClass} />
+          </div>
+        </div>
+      </fieldset>
+      <fieldset className="space-y-4">
+        <legend className={sectionHeadingClass}>Login access</legend>
+        <div className="space-y-1.5">
+          <Label htmlFor="password" className={labelClass}>Temporary Password <span aria-hidden="true" className="text-destructive">*</span></Label>
+          <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={10} className={fieldClass} />
+          <p className={helperClass}>Minimum 10 characters. Share it with the agent securely — they should change it after first login.</p>
+        </div>
+      </fieldset>
+      <DialogFooter className="gap-2 sm:gap-2">
+        <Button type="button" variant="outline" onClick={onClose} disabled={submitting} className="rounded-full min-h-[44px] sm:min-h-10 px-5">Cancel</Button>
+        <Button type="submit" disabled={submitting} className="rounded-full min-h-[44px] sm:min-h-10 px-5 bg-[#0A3D2C] text-[#FAF7F0] hover:bg-[#0A3D2C]/90 dark:bg-primary dark:text-primary-foreground">{submitting ? 'Creating...' : 'Create Agent'}</Button>
       </DialogFooter>
     </form>
   )
