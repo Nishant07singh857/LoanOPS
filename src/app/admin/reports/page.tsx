@@ -21,8 +21,8 @@ import {
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
-import { formatPaiseToINR, formatPaiseToINRShort, pluralize } from '@/lib/money'
-import { REPORT_CSV_DEFINITIONS, buildReportCsv, reportCsvFilename } from '@/lib/report-csv'
+import { formatPaiseToINR, formatPaiseToINRShort } from '@/lib/money'
+
 import { cn } from '@/lib/utils'
 
 // Maps UI report keys → API report type
@@ -88,29 +88,21 @@ export default function ReportsPage() {
     toast.success(`Generating ${label}...`, { description: 'Preview updated with latest filtered records.' })
   }
 
-  const exportCsv = () => {
-    if (items.length === 0) {
-      toast.error('No records to export')
-      return
-    }
-    const def = REPORT_CSV_DEFINITIONS[active]
-    if (!def) {
-      toast.error('No records to export')
-      return
-    }
-    // The file mirrors the on-screen report exactly: same columns with
-    // the on-screen labels, same ₹/status/date formatting, same totals.
-    const csv = buildReportCsv(def, data)
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
+  const downloadExcel = () => {
+    // The server builds the .xlsx from the same query + filters as this
+    // preview (format=xlsx on the reports API), so the file always
+    // matches the on-screen report. An empty report still downloads —
+    // a workbook with the title, headers and totals, and no data rows.
+    const exportParams = new URLSearchParams(params)
+    exportParams.set('format', 'xlsx')
     const a = document.createElement('a')
-    a.href = url
-    a.download = reportCsvFilename(def, from, to)
+    a.href = `/api/owner/reports?${exportParams.toString()}`
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-    toast.success(`Downloaded ${pluralize(items.length, 'record')} as CSV`)
+    toast.success('Excel download started', {
+      description: `${REPORT_TYPES.find((r) => r.key === active)?.label} with the current filters.`,
+    })
   }
 
   return (
@@ -232,8 +224,8 @@ export default function ReportsPage() {
                     {isLoading ? 'Loading…' : isFetching ? 'Updating…' : `${items.length} records`}
                   </CardDescription>
                 </div>
-                <Button size="sm" className="rounded-full min-h-[44px] sm:min-h-10 px-5 bg-[#0A3D2C] text-[#FAF7F0] hover:bg-[#0A3D2C]/90 dark:bg-primary dark:text-primary-foreground" disabled={items.length === 0} onClick={exportCsv}>
-                  <Download className="h-4 w-4" /> Download CSV
+                <Button size="sm" className="rounded-full min-h-[44px] sm:min-h-10 px-5 bg-[#0A3D2C] text-[#FAF7F0] hover:bg-[#0A3D2C]/90 dark:bg-primary dark:text-primary-foreground" disabled={isLoading} onClick={downloadExcel}>
+                  <Download className="h-4 w-4" /> Download Excel
                 </Button>
               </CardHeader>
               <CardContent>

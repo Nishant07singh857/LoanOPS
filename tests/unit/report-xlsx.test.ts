@@ -1,0 +1,267 @@
+import assert from 'node:assert/strict'
+import ExcelJS from 'exceljs'
+import {
+  REPORT_XLSX_DEFINITIONS,
+  buildReportWorkbook,
+  reportXlsxFilename,
+  INR_NUMBER_FORMAT,
+} from '../../src/lib/server/report-xlsx'
+
+interface TestCase {
+  name: string
+  fn: () => void | Promise<void>
+}
+
+const tests: TestCase[] = []
+function test(name: string, fn: () => void | Promise<void>) {
+  tests.push({ name, fn })
+}
+
+const RANGE = { from: '2026-11-05', to: '2026-12-05' }
+const NOW = new Date('2026-12-05T14:30:00')
+
+async function roundTrip(type: string, data: any): Promise<ExcelJS.Worksheet> {
+  const def = REPORT_XLSX_DEFINITIONS[type]
+  const wb = buildReportWorkbook(def, data, RANGE, NOW)
+  const buf = await wb.xlsx.writeBuffer()
+  const wb2 = new ExcelJS.Workbook()
+  await wb2.xlsx.load(buf as any)
+  const ws = wb2.worksheets[0]
+  assert.ok(ws, 'workbook must contain a worksheet')
+  return ws
+}
+
+const loansData = {
+  type: 'loans',
+  items: [
+    {
+      id: 'loan-1',
+      loanNumber: 'LON-2024-0892',
+      candidateName: 'Rahul Verma',
+      principalAmount: '7500000',
+      outstandingPrincipal: '6875000',
+      status: 'ACTIVE',
+      agent: 'Arjun Nair',
+    },
+    {
+      id: 'loan-2',
+      loanNumber: 'LON-2024-0900',
+      candidateName: 'Priya Sharma',
+      principalAmount: '10000000',
+      outstandingPrincipal: '0',
+      status: 'CLOSED',
+      agent: null,
+    },
+  ],
+  total: 2,
+  totalDisbursed: '17500000',
+  totalOutstanding: '6875000',
+}
+
+// ============================================================
+// 1. Loans — structure, formatting, typed cells
+// ============================================================
+
+test('loans sheet: name, title, subtitle and on-screen headers', async () => {
+  const ws = await roundTrip('loans', loansData)
+  assert.equal(ws.name, 'Loans Report')
+  assert.equal(ws.getCell(1, 1).value, 'Loans Report')
+  assert.equal(ws.getCell(1, 1).font?.bold, true)
+  assert.match(String(ws.getCell(2, 1).value), /05 Nov 2026 to 05 Dec 2026/)
+  const headers = [1, 2, 3, 4, 5, 6].map((c) => ws.getCell(3, c).value)
+  assert.deepEqual(headers, ['Loan #', 'Candidate', 'Agent', 'Principal', 'Outstanding', 'Status'])
+})
+
+test('loans sheet: header row is brand-filled, bold, and frozen with the title', async () => {
+  const ws = await roundTrip('loans', loansData)
+  const cell = ws.getCell(3, 1)
+  assert.equal(cell.font?.bold, true)
+  const fill: any = cell.fill
+  assert.equal(fill?.fgColor?.argb, 'FF0A3D2C')
+  const view: any = ws.views[0]
+  assert.equal(view.state, 'frozen')
+  assert.equal(view.ySplit, 3)
+})
+
+test('loans sheet: money cells are real numbers with the ₹ number format (summable)', async () => {
+  const ws = await roundTrip('loans', loansData)
+  const principal = ws.getCell(4, 4)
+  assert.equal(typeof principal.value, 'number')
+  assert.equal(principal.value, 75000)
+  assert.equal(principal.numFmt, INR_NUMBER_FORMAT)
+  assert.equal(ws.getCell(4, 5).value, 68750)
+  assert.equal(ws.getCell(5, 4).value, 100000)
+  // A SUM over the column reconciles with the API total (₹1,75,000.00)
+  const sum = [4, 5].reduce((s, r) => s + Number(ws.getCell(r, 4).value), 0)
+  assert.equal(sum, 175000)
+})
+
+test('loans sheet: status shows badge text, missing agent shows —, no raw internals leak', async () => {
+  const ws = await roundTrip('loans', loansData)
+  assert.equal(ws.getCell(4, 6).value, 'Active')
+  assert.equal(ws.getCell(5, 6).value, 'Closed')
+  assert.equal(ws.getCell(5, 3).value, '—')
+  const allText = JSON.stringify(ws.getSheetValues())
+  assert.ok(!allText.includes('loan-1'), 'internal id must not appear')
+  assert.ok(!allText.includes('7500000'), 'raw paise must not appear')
+})
+
+test('loans sheet: totals block is bold and matches the API totals', async () => {
+  const ws = await roundTrip('loans', loansData)
+  // rows 4-5 data, row 6 blank, totals from row 7
+  assert.equal(ws.getCell(7, 1).value, 'Total Records')
+  assert.equal(ws.getCell(7, 2).value, 2)
+  assert.equal(ws.getCell(8, 1).value, 'Total Disbursed')
+  assert.equal(ws.getCell(8, 4).value, 175000)
+  assert.equal(ws.getCell(8, 4).numFmt, INR_NUMBER_FORMAT)
+  assert.equal(ws.getCell(8, 4).font?.bold, true)
+  assert.equal(ws.getCell(9, 1).value, 'Total Outstanding')
+  assert.equal(ws.getCell(9, 5).value, 68750)
+})
+
+test('loans sheet: column widths are set per column (not Excel defaults)', async () => {
+  const ws = await roundTrip('loans', loansData)
+  assert.equal(ws.getColumn(2).width, 26)
+  assert.equal(ws.getColumn(4).width, 16)
+})
+
+// ============================================================
+// 2. Other reports
+// ============================================================
+
+test('payments sheet mirrors the payments report with typed amount', async () => {
+  const ws = await roundTrip('payments', {
+    items: [
+      {
+        id: 'p1',
+        paymentNumber: 'PAY-001',
+        candidateName: 'Rahul Verma',
+        loanNumber: 'LON-2024-0892',
+        amount: '743750',
+        method: 'BANK_TRANSFER',
+        status: 'ALLOCATED',
+      },
+    ],
+    total: 1,
+    totalAmount: '743750',
+  })
+  assert.equal(ws.name, 'Payments Report')
+  assert.equal(ws.getCell(4, 4).value, 7437.5)
+  assert.equal(ws.getCell(4, 5).value, 'BANK TRANSFER')
+  assert.equal(ws.getCell(4, 6).value, 'Allocated')
+  assert.equal(ws.getCell(7, 4).value, 7437.5) // Total Amount under the Amount column
+})
+
+test('applications sheet mirrors the applications report', async () => {
+  const ws = await roundTrip('applications', {
+    items: [
+      {
+        id: 'a1',
+        applicationNumber: 'APP-001',
+        candidateName: 'Priya Sharma',
+        principalAmount: '25000000',
+        purpose: 'Home renovation',
+        status: 'UNDER_REVIEW',
+      },
+    ],
+    total: 1,
+    totalPrincipal: '25000000',
+  })
+  assert.equal(ws.name, 'Applications Report')
+  assert.equal(ws.getCell(4, 3).value, 250000)
+  assert.equal(ws.getCell(4, 5).value, 'Under Review')
+  assert.equal(ws.getCell(7, 3).value, 250000)
+})
+
+test('collections sheet mirrors the collections report', async () => {
+  const ws = await roundTrip('collections', {
+    items: [
+      {
+        id: 'c1',
+        loanNumber: 'LON-2024-0892',
+        candidateName: 'Rahul Verma',
+        recordedBy: 'Arjun Nair',
+        amount: '500000',
+        status: 'VERIFIED',
+      },
+    ],
+    total: 1,
+    totalAmount: '500000',
+  })
+  assert.equal(ws.name, 'Collections Report')
+  assert.equal(ws.getCell(4, 4).value, 5000)
+  assert.equal(ws.getCell(4, 3).value, 'Arjun Nair')
+})
+
+test('ptp sheet: promise date is a real Date cell with dd-mmm-yyyy applied', async () => {
+  const ws = await roundTrip('ptps', {
+    items: [
+      {
+        id: 't1',
+        loanNumber: 'LON-2024-0892',
+        candidateName: 'Rahul Verma',
+        promisedAmount: '743750',
+        promiseDate: new Date('2026-12-10T00:00:00.000Z'),
+        status: 'ACTIVE',
+      },
+    ],
+    total: 1,
+    totalPromised: '743750',
+  })
+  assert.equal(ws.name, 'PTP Report')
+  const dateCell = ws.getCell(4, 4)
+  assert.ok(dateCell.value instanceof Date, 'promise date must be a Date cell')
+  assert.equal(dateCell.numFmt, 'dd-mmm-yyyy')
+  assert.equal(ws.getCell(4, 3).value, 7437.5)
+  assert.equal(ws.getCell(7, 3).value, 7437.5)
+})
+
+// ============================================================
+// 3. Empty report + filename + coverage
+// ============================================================
+
+test('empty report still produces a workbook with title, headers and zero totals', async () => {
+  const ws = await roundTrip('loans', { items: [], total: 0, totalDisbursed: '0', totalOutstanding: '0' })
+  assert.equal(ws.getCell(3, 1).value, 'Loan #')
+  assert.equal(ws.getCell(5, 1).value, 'Total Records')
+  assert.equal(ws.getCell(5, 2).value, 0)
+})
+
+test('filename carries report slug, applied date range and a sanitised timestamp', () => {
+  const name = reportXlsxFilename(REPORT_XLSX_DEFINITIONS.loans, RANGE, NOW)
+  assert.equal(name, 'loans-report-2026-11-05-to-2026-12-05-20261205-1430.xlsx')
+  assert.ok(!/\s/.test(name))
+  const allTime = reportXlsxFilename(REPORT_XLSX_DEFINITIONS.ptps, { from: null, to: null }, NOW)
+  assert.equal(allTime, 'ptp-report-all-time-to-all-time-20261205-1430.xlsx')
+})
+
+test('every UI report type has an xlsx definition with an Excel-safe sheet name', () => {
+  for (const key of ['loans', 'applications', 'payments', 'collections', 'ptps']) {
+    const def = REPORT_XLSX_DEFINITIONS[key]
+    assert.ok(def, `missing definition for ${key}`)
+    assert.ok(def.sheetName.length <= 31)
+    assert.ok(!/[\\/?*[\]:]/.test(def.sheetName), 'sheet name must not contain Excel-invalid chars')
+  }
+})
+
+// ============================================================
+// RUNNER
+// ============================================================
+
+async function runTests() {
+  console.log(`\nRunning ${tests.length} report-xlsx unit tests...\n`)
+  let passed = 0
+  for (const t of tests) {
+    try {
+      await t.fn()
+      console.log(`✓ ${t.name}`)
+      passed++
+    } catch (err) {
+      console.error(`✗ ${t.name}`)
+      console.error(err)
+      process.exit(1)
+    }
+  }
+  console.log(`\nAll ${passed}/${tests.length} report-xlsx unit tests passed.`)
+}
+runTests()

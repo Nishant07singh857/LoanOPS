@@ -1,8 +1,17 @@
 // GET /api/owner/reports?type=&from=&to=&agent=&status= — report data
-import { NextRequest } from 'next/server'
+// With &format=xlsx the five on-screen reports (loans, applications,
+// payments, collections, ptps) return the same payload as a properly
+// formatted Excel workbook instead of JSON — same query, same filters.
+import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireOwner } from '@/lib/server/auth'
 import { apiHandler, success, badRequest, unprocessable } from '@/lib/server/api'
+import {
+  REPORT_XLSX_DEFINITIONS,
+  buildReportWorkbook,
+  reportXlsxFilename,
+  XLSX_CONTENT_TYPE,
+} from '@/lib/server/report-xlsx'
 
 export const GET = apiHandler(async (req: NextRequest) => {
   const ctx = await requireOwner()
@@ -53,6 +62,24 @@ export const GET = apiHandler(async (req: NextRequest) => {
   const allowedStatuses = STATUS_ALLOWLIST[type]
   if (status && allowedStatuses && !allowedStatuses.includes(status)) {
     return unprocessable('Invalid status filter for this report type')
+  }
+
+  // Excel download for the five on-screen reports: the branches below
+  // hand their finished payload to respondReport, which renders it as
+  // JSON (default) or as an .xlsx workbook (format=xlsx) built from the
+  // very same payload — no second query, no divergent numbers.
+  const rangeRaw = { from: url.searchParams.get('from'), to: url.searchParams.get('to') }
+  const respondReport = async (payload: any): Promise<NextResponse> => {
+    const def = REPORT_XLSX_DEFINITIONS[type]
+    if (url.searchParams.get('format') !== 'xlsx' || !def) return success(payload)
+    const wb = buildReportWorkbook(def, payload, rangeRaw)
+    const buf = await wb.xlsx.writeBuffer()
+    return new NextResponse(buf as BodyInit, {
+      headers: {
+        'Content-Type': XLSX_CONTENT_TYPE,
+        'Content-Disposition': `attachment; filename="${reportXlsxFilename(def, rangeRaw)}"`,
+      },
+    })
   }
 
   // Compute common date filter
@@ -136,7 +163,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
       },
     })
     const loans = fetched.filter(matchesDerivedStatus)
-    return success({
+    return respondReport({
       type,
       items: loans.map((l) => ({
         id: l.id,
@@ -173,7 +200,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
         candidate: { select: { fullName: true, mobile: true } },
       },
     })
-    return success({
+    return respondReport({
       type,
       items: payments.map((p) => ({
         id: p.id,
@@ -212,7 +239,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
         recordedBy: { select: { name: true } },
       },
     })
-    return success({
+    return respondReport({
       type,
       items: ccs.map((c) => ({
         id: c.id,
@@ -242,7 +269,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
       orderBy: { createdAt: 'desc' },
       include: { candidate: { select: { fullName: true, mobile: true } } },
     })
-    return success({
+    return respondReport({
       type,
       items: apps.map((a) => ({
         id: a.id,
@@ -277,7 +304,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
         loan: { select: { loanNumber: true } },
       },
     })
-    return success({
+    return respondReport({
       type,
       items: ptps.map((p) => ({
         id: p.id,
