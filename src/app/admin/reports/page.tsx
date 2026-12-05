@@ -22,7 +22,7 @@ import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
 import { formatPaiseToINR, formatPaiseToINRShort, pluralize } from '@/lib/money'
-import { escapeCsvCell } from '@/lib/csv'
+import { REPORT_CSV_DEFINITIONS, buildReportCsv, reportCsvFilename } from '@/lib/report-csv'
 import { cn } from '@/lib/utils'
 
 // Maps UI report keys → API report type
@@ -93,21 +93,24 @@ export default function ReportsPage() {
       toast.error('No records to export')
       return
     }
-    const headers = Object.keys(items[0])
-    const csvRows = [
-      headers.map(escapeCsvCell).join(','),
-      ...items.map((row) => headers.map((h) => escapeCsvCell(row[h])).join(',')),
-    ]
-    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' })
+    const def = REPORT_CSV_DEFINITIONS[active]
+    if (!def) {
+      toast.error('No records to export')
+      return
+    }
+    // The file mirrors the on-screen report exactly: same columns with
+    // the on-screen labels, same ₹/status/date formatting, same totals.
+    const csv = buildReportCsv(def, data)
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `${active}-report-${new Date().toISOString().slice(0, 10)}.csv`
+    a.download = reportCsvFilename(def, from, to)
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
-    toast.success(`Exported ${pluralize(items.length, 'record')} to CSV`)
+    toast.success(`Downloaded ${pluralize(items.length, 'record')} as CSV`)
   }
 
   return (
@@ -229,8 +232,8 @@ export default function ReportsPage() {
                     {isLoading ? 'Loading…' : isFetching ? 'Updating…' : `${items.length} records`}
                   </CardDescription>
                 </div>
-                <Button variant="outline" size="sm" className="h-11 px-3" disabled={items.length === 0} onClick={exportCsv}>
-                  <Download className="h-4 w-4" /> Export CSV
+                <Button size="sm" className="rounded-full min-h-[44px] sm:min-h-10 px-5 bg-[#0A3D2C] text-[#FAF7F0] hover:bg-[#0A3D2C]/90 dark:bg-primary dark:text-primary-foreground" disabled={items.length === 0} onClick={exportCsv}>
+                  <Download className="h-4 w-4" /> Download CSV
                 </Button>
               </CardHeader>
               <CardContent>
