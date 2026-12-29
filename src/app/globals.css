@@ -6,8 +6,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -41,6 +41,10 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-warning-text: var(--warning-text);
+  --color-success-text: var(--success-text);
+  --color-info-text: var(--info-text);
+  --color-destructive-text: var(--destructive-text);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-gold: var(--gold);
@@ -90,6 +94,16 @@
   --success-foreground: oklch(0.99 0 0);
   --warning: oklch(0.76 0.15 85);
   --warning-foreground: oklch(0.20 0.06 85);
+  /* Text-only semantic shades: the fills above are ~2-4:1 as text on
+     white/tints. These keep the hue, darken/lighten only the text
+     rendering to >=4.5:1 (warning 5.54:1 on white, 4.96:1 on its
+     15% tint; success 5.64/4.75; destructive 6.12/4.82; info is
+     already 5.63/4.55 and keeps its value). Badge/background/border
+     semantics are unchanged. */
+  --warning-text: oklch(0.52 0.13 85);
+  --success-text: oklch(0.50 0.13 152);
+  --info-text: oklch(0.52 0.16 260);
+  --destructive-text: oklch(0.52 0.20 25);
   --info: oklch(0.52 0.16 260);
   --info-foreground: oklch(0.99 0 0);
   
@@ -144,6 +158,13 @@
   --success-foreground: oklch(0.12 0.01 240);
   --warning: oklch(0.80 0.15 85);
   --warning-foreground: oklch(0.18 0.05 85);
+  /* Dark surfaces: the semantic fills already clear 4.5:1 as text
+     (warning 10.76:1, success 6.69:1, info 6.19:1, destructive
+     5.71:1 on --background), so text shades match the fills. */
+  --warning-text: oklch(0.80 0.15 85);
+  --success-text: oklch(0.65 0.15 152);
+  --info-text: oklch(0.65 0.16 260);
+  --destructive-text: oklch(0.65 0.20 25);
   --info: oklch(0.65 0.16 260);
   --info-foreground: oklch(0.12 0.01 240);
   

@@ -124,12 +124,21 @@ export default function ApplyPage() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!fullName.trim()) return toast.error('Enter your full name')
-    if (mobile.replace(/\D/g, '').length < 10) return toast.error('Enter a valid 10-digit mobile number')
+    if (mobile.replace(/\D/g, '').replace(/^91(\d{10})$/, '$1').length !== 10) return toast.error('Enter a valid 10-digit mobile number')
     if (purpose.trim().length < 3) return toast.error('Please describe the loan purpose (at least 3 characters)')
     if (!preConfig) {
       if (!principalRupees || Number(principalRupees) <= 0) return toast.error('Enter the loan amount')
       const n = Number(installments)
       if (!Number.isInteger(n) || n < 1 || n > 360) return toast.error('Installments must be between 1 and 360')
+      // Percentage/fixed modes must carry an explicit positive value —
+      // an empty field silently became 0% interest. A genuinely
+      // interest-free loan is the explicit 'No interest' choice.
+      if (interestType === 'PERCENTAGE' && !(Number(interestRatePct) > 0)) {
+        return toast.error('Enter the interest rate, or choose No interest')
+      }
+      if (interestType === 'FIXED' && !(Number(fixedInterestRupees) > 0)) {
+        return toast.error('Enter the total interest amount, or choose No interest')
+      }
     }
     if (!firstDueDate) return toast.error('Choose the first due date')
     if (!consentDataProcessing || !consentKycAadhaar || !consentKfs || !consentCreditCheck) {
@@ -154,7 +163,7 @@ export default function ApplyPage() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="max-w-md w-full text-center">
-          <Wallet className="h-10 w-10 mx-auto text-destructive mb-4" aria-hidden="true" />
+          <Wallet className="h-10 w-10 mx-auto text-destructive-text mb-4" aria-hidden="true" />
           <h1 className="text-xl font-bold mb-2">Link unavailable</h1>
           <p className="text-sm text-muted-foreground mb-6">This link is invalid, expired, or already used.</p>
           <Button asChild><Link href="/">Return Home</Link></Button>
@@ -203,7 +212,7 @@ export default function ApplyPage() {
 
         <form onSubmit={submit} className="space-y-4" noValidate>
           <div>
-            <Label htmlFor="fullName">Full Name</Label>
+            <Label htmlFor="fullName">Full Name <span aria-hidden="true" className="text-destructive-text">*</span></Label>
             <div className="relative mt-1.5">
               <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
               <Input
@@ -220,7 +229,7 @@ export default function ApplyPage() {
             </div>
           </div>
           <div>
-            <Label htmlFor="mobile">Mobile Number</Label>
+            <Label htmlFor="mobile">Mobile Number <span aria-hidden="true" className="text-destructive-text">*</span></Label>
             <div className="relative mt-1.5">
               <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
               <Input
@@ -253,7 +262,7 @@ export default function ApplyPage() {
             />
           </div>
           <div>
-            <Label htmlFor="purpose">Loan Purpose</Label>
+            <Label htmlFor="purpose">Loan Purpose <span aria-hidden="true" className="text-destructive-text">*</span></Label>
             <Input
               id="purpose"
               type="text"
@@ -270,7 +279,7 @@ export default function ApplyPage() {
             <div className="rounded-2xl border border-border bg-card p-4 space-y-4">
               <p className="text-sm font-semibold">Loan Details</p>
               <div>
-                <Label htmlFor="principal">Loan Amount (₹)</Label>
+                <Label htmlFor="principal">Loan Amount (₹) <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                 <Input
                   id="principal"
                   type="number"
@@ -285,7 +294,7 @@ export default function ApplyPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label htmlFor="interestType">Interest Type</Label>
+                  <Label htmlFor="interestType">Interest Type <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                   <select
                     id="interestType"
                     value={interestType}
@@ -299,13 +308,15 @@ export default function ApplyPage() {
                 </div>
                 {interestType === 'PERCENTAGE' && (
                   <div>
-                    <Label htmlFor="interestRate">Interest Rate (% for full term)</Label>
+                    <Label htmlFor="interestRate">Interest Rate (% for full term) <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                     <Input
                       id="interestRate"
                       type="number"
                       min={0}
                       step="0.5"
                       value={interestRatePct}
+                      required
+                      aria-required="true"
                       onChange={(e) => setInterestRatePct(e.target.value)}
                       placeholder="10"
                       className="mt-1.5 h-11"
@@ -314,12 +325,14 @@ export default function ApplyPage() {
                 )}
                 {interestType === 'FIXED' && (
                   <div>
-                    <Label htmlFor="fixedInterest">Total Interest (₹)</Label>
+                    <Label htmlFor="fixedInterest">Total Interest (₹) <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                     <Input
                       id="fixedInterest"
                       type="number"
                       min={0}
                       value={fixedInterestRupees}
+                      required
+                      aria-required="true"
                       onChange={(e) => setFixedInterestRupees(e.target.value)}
                       placeholder="5000"
                       className="mt-1.5 h-11"
@@ -329,7 +342,7 @@ export default function ApplyPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label htmlFor="frequency">Repayment Frequency</Label>
+                  <Label htmlFor="frequency">Repayment Frequency <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                   <select
                     id="frequency"
                     value={frequency}
@@ -342,7 +355,7 @@ export default function ApplyPage() {
                   </select>
                 </div>
                 <div>
-                  <Label htmlFor="installments">Installments</Label>
+                  <Label htmlFor="installments">Installments <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                   <Input
                     id="installments"
                     type="number"
@@ -361,7 +374,7 @@ export default function ApplyPage() {
           )}
 
           <div>
-            <Label htmlFor="firstDueDate">First Due Date</Label>
+            <Label htmlFor="firstDueDate">First Due Date <span aria-hidden="true" className="text-destructive-text">*</span></Label>
             <Input
               id="firstDueDate"
               type="date"

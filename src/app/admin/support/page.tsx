@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -89,7 +90,7 @@ export default function SupportPage() {
     return true
   })
 
-  const { data: thread, isLoading: threadLoading } = useQuery({
+  const { data: thread, isLoading: threadLoading, isError: threadError, refetch: refetchThread } = useQuery({
     queryKey: ['owner-support-thread', viewTicket?.id],
     queryFn: () => api.get<SupportTicketDetail>(`/api/owner/support/${viewTicket!.id}`),
     enabled: !!viewTicket,
@@ -152,9 +153,9 @@ export default function SupportPage() {
       {/* KPI strip — skeleton figures while the first fetch is in flight;
           real-looking zeros here read as "no tickets" before data lands. */}
       <StaggerContainer className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Open Tickets</p>{isLoading ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums text-info">{allTickets.filter((t) => t.status === 'OPEN').length}</p>}</CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">In Review</p>{isLoading ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums text-warning">{allTickets.filter((t) => t.status === 'IN_REVIEW').length}</p>}</CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Resolved</p>{isLoading ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums text-success">{allTickets.filter((t) => t.status === 'RESOLVED').length}</p>}</CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Open Tickets</p>{isLoading ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums text-info-text">{allTickets.filter((t) => t.status === 'OPEN').length}</p>}</CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">In Review</p>{isLoading ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums text-warning-text">{allTickets.filter((t) => t.status === 'IN_REVIEW').length}</p>}</CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Resolved</p>{isLoading ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums text-success-text">{allTickets.filter((t) => t.status === 'RESOLVED').length}</p>}</CardContent></Card></StaggerItem>
         <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total</p>{isLoading ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums">{allTickets.length}</p>}</CardContent></Card></StaggerItem>
       </StaggerContainer>
 
@@ -202,7 +203,7 @@ export default function SupportPage() {
       ) : isError ? (
         <Card className="shadow-premium border-destructive/40">
           <CardContent className="p-6 flex flex-col items-center text-center gap-3">
-            <AlertTriangle className="h-8 w-8 text-destructive" />
+            <AlertTriangle className="h-8 w-8 text-destructive-text" />
             <div>
               <p className="font-semibold text-sm">Failed to load support tickets</p>
               <p className="text-xs text-muted-foreground mt-0.5">Please check your connection and try again.</p>
@@ -323,11 +324,13 @@ export default function SupportPage() {
                 <p className="text-xs text-muted-foreground">Category &amp; Subject</p>
                 <p className="font-semibold mt-0.5">[{viewTicket.category}] {viewTicket.subject}</p>
               </div>
-              {threadLoading || !thread ? (
+              {threadLoading ? (
                 <div className="space-y-3">
                   <Skeleton className="h-20 w-full" />
                   <Skeleton className="h-20 w-full" />
                 </div>
+              ) : threadError || !thread ? (
+                <QueryError title="Could not load this conversation" onRetry={() => refetchThread()} />
               ) : (
                 <>
                   <TicketThread

@@ -23,8 +23,8 @@ Roles are enforced server-side on every API route (`requireOwner` / `requireAgen
 - **Auth:** Server sessions (HMAC-hashed tokens at rest, idle timeout, revocation), bcrypt password hashing, optional TOTP for owners
 - **Validation:** Zod schemas on API inputs (`src/lib/server/api.ts`)
 - **Payments:** Offline cash (primary) with owner verification; optional online payments behind `ENABLE_ONLINE_PAYMENTS` with HMAC-verified, idempotent webhooks
-- **Tests:** Playwright E2E + a unit/security test runner for the financial engine (`tests/unit/financial-engine.test.ts`)
-- **Deploy:** Multi-stage Docker image + Caddy reverse proxy with automatic HTTPS
+- **Tests:** Playwright E2E + 16 unit suites under `tests/unit/` (financial engine, security hardening, reminders, rate limiting, reports/Excel, enquiries, support threads, and more)
+- **Deploy:** Production runs on Vercel (build override `npx prisma generate && npm run build`; Vercel never runs migrations — schema changes are applied by dispatching `.github/workflows/migrate-production.yml` after merge). A multi-stage Docker image + Caddy reverse proxy are also committed for self-hosting.
 
 ## Repository layout
 
@@ -39,10 +39,10 @@ tests/              Playwright specs + unit tests
 
 ## Local setup
 
-Prerequisites: Node.js 20+, PostgreSQL, and (for `db:seed` as scripted) Bun — or run the seed with `npx tsx scripts/seed.ts`.
+Prerequisites: Node.js 20.9+ (Next.js 16 minimum; also declared in `package.json` `engines`) and PostgreSQL. The seed runs with the committed `tsx` dev dependency — no Bun needed.
 
 ```bash
-npm ci                      # reproducible install from package-lock.json
+npm ci --legacy-peer-deps   # reproducible install from package-lock.json (same flags as CI)
 cp .env.example .env        # then REPLACE every REPLACE-ME / empty value
 ```
 
@@ -74,7 +74,8 @@ Startup validates the environment (`src/lib/server/env.ts`): in production the p
 | `npm run build` | Production build (standalone) + standalone copy step |
 | `npm start` | Run the standalone server (`.next/standalone/server.js`) |
 | `npm run lint` | ESLint |
-| `npm run test:unit` | Financial-engine & security unit tests (tsx) |
+| `npm run typecheck` | TypeScript strict check (`tsc --noEmit`) |
+| `npm run test:unit` | All 16 unit suites under `tests/unit/` (tsx) |
 | `npm run test:e2e` | Playwright E2E suite (needs `DATABASE_URL_TEST`; Playwright boots its own server via its `webServer` config) |
 | `npm run db:migrate` / `db:migrate:deploy` | Prisma migrations (dev / deploy) |
 | `npm run db:generate` | Regenerate the Prisma client |
@@ -84,9 +85,16 @@ Never use `prisma db push` or `prisma migrate reset` against staging/production 
 
 ## Testing & CI
 
-CI (`.github/workflows/ci.yml`) is a blocking gate, in order: gitleaks secret scan → `npm ci` → `npm audit --audit-level=critical` (critical vulnerabilities fail the build) → Prisma generate + `migrate deploy` → `tsc --noEmit` → ESLint → unit tests → production build → seeded Playwright E2E against a PostgreSQL service.
+CI (`.github/workflows/ci.yml`) is a blocking gate, in order: gitleaks secret scan → `npm ci --legacy-peer-deps` → `npm audit --audit-level=critical` (critical vulnerabilities fail the build) → Prisma generate + `migrate deploy` → `tsc --noEmit` → ESLint → unit tests → production build → seeded Playwright E2E against a PostgreSQL service.
 
 ## Deployment
+
+**Production (Vercel)** — the live site deploys from `main` on Vercel
+with build override `npx prisma generate && npm run build`. Vercel
+builds never run migrations: after merging a schema change, dispatch
+`.github/workflows/migrate-production.yml` (`confirm=MIGRATE`) and
+verify its log plus the live feature. The Docker/Caddy path below is
+the self-hosting alternative.
 
 **Docker**
 
@@ -110,7 +118,7 @@ Set `DOMAIN` to the public hostname and run Caddy with the committed `Caddyfile`
 - **Cash verification flow:** when an agent records a cash collection, allocation to installments happens immediately inside the creation transaction and the payment sits in `PENDING_VERIFICATION` with outstanding already reduced. Owner verify is a confirmation only — no money moves. Owner reject runs a full reversal: installments are recomputed, the loan balance is restored, ledger `REVERSAL` entries are written, and a `CLOSED` loan reopens if it had closed.
 - **Payments & webhooks:** webhook signatures are verified with `PAYMENT_WEBHOOK_SECRET`, and provider events are idempotent at the database level (`WebhookEvent` has a unique `(provider, eventId)` constraint). Payment capture is transactional.
 - **Consents:** DPDP consent records are legal evidence. They may only be written for an authenticated, identified subject — never from unauthenticated client-supplied candidate/application IDs.
-- **Rate limiting:** limits in `src/lib/server/rate-limit.ts` are in-memory and per-instance (documented in that file). Behind multiple instances, treat them as a first line of defence, not a distributed control.
+- **Rate limiting:** limits in `src/lib/server/rate-limit.ts` run on Upstash Redis when `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` (or the `KV_REST_API_*` aliases) are configured, so counters are shared across instances; without Redis — or if Redis errors — they fail open to in-memory per-instance limiters with identical thresholds.
 - **Sessions & secrets:** rotate any secret that was ever committed, seeded with a default, or shared outside the secret store. `.env` files are never committed (see `.gitignore`); deployed secrets come from the platform environment, which overrides any local `.env` file.
 
 ## Repo hygiene rules

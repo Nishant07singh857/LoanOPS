@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -77,11 +78,6 @@ interface CandidateLoan {
     kycStatus?: string | null
   } | null
   hasKyc?: boolean
-}
-
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 export default function LoanDetailPage() {
@@ -162,7 +158,7 @@ export default function LoanDetailPage() {
         />
         <Card>
           <CardContent className="py-10 text-center">
-            <p className="text-sm font-medium text-destructive">Could not load your loan details.</p>
+            <p className="text-sm font-medium text-destructive-text">Could not load your loan details.</p>
             <p className="text-xs text-muted-foreground mt-1">This is a loading error — it does not mean you have no loan. Please try again.</p>
             <Button size="sm" variant="outline" className="mt-4" onClick={() => refetch()}>Retry</Button>
           </CardContent>
@@ -203,7 +199,7 @@ export default function LoanDetailPage() {
           icon={<Wallet className="h-5 w-5" />}
           action={
             loan?.assignedAgent?.phone ? (
-              <Button variant="outline" size="sm" onClick={onWhatsAppAgent} className="text-info border-info/40 hover:bg-info/10">
+              <Button variant="outline" size="sm" onClick={onWhatsAppAgent} className="text-info-text border-info/40 hover:bg-info/10">
                 <MessageCircle className="h-4 w-4" /> WhatsApp Agent
               </Button>
             ) : undefined
@@ -243,7 +239,7 @@ export default function LoanDetailPage() {
         icon={<Wallet className="h-5 w-5" />}
         action={
           loan.assignedAgent?.phone ? (
-            <Button variant="outline" size="sm" onClick={onWhatsAppAgent} className="text-info border-info/40 hover:bg-info/10">
+            <Button variant="outline" size="sm" onClick={onWhatsAppAgent} className="text-info-text border-info/40 hover:bg-info/10">
               <MessageCircle className="h-4 w-4" /> WhatsApp Agent
             </Button>
           ) : undefined
@@ -392,7 +388,7 @@ export default function LoanDetailPage() {
         <Card className="shadow-premium border-success/15">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-success/15 text-success flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-success/15 text-success-text flex items-center justify-center">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div>
@@ -404,7 +400,7 @@ export default function LoanDetailPage() {
           <CardContent>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-border bg-muted/20 p-4">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-success/15 text-success flex items-center justify-center">
+                <div className="h-10 w-10 rounded-xl bg-success/15 text-success-text flex items-center justify-center">
                   <CheckCircle2 className="h-5 w-5" />
                 </div>
                 <div>
@@ -426,7 +422,7 @@ export default function LoanDetailPage() {
         <Card className="border-dashed border-success/30 bg-success/5">
           <CardContent className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="h-10 w-10 rounded-xl bg-success/15 text-success flex items-center justify-center flex-shrink-0">
+              <div className="h-10 w-10 rounded-xl bg-success/15 text-success-text flex items-center justify-center flex-shrink-0">
                 <Plus className="h-5 w-5" />
               </div>
               <div>

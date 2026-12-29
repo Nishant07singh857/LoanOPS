@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -14,10 +15,11 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
-import { formatPaiseToINR } from '@/lib/money'
+import {formatPaiseToINR, formatPaiseToPlain} from '@/lib/money'
 import { openWhatsApp } from '@/lib/whatsapp'
 import { useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
@@ -51,16 +53,11 @@ interface ScheduleResponse {
   installments: InstallmentRow[]
 }
 
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 export default function SchedulePage() {
   const { user } = useSession()
   const candidateName = user?.name || 'Candidate'
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['candidate-schedule'],
     queryFn: () => api.get<ScheduleResponse>('/api/candidate/schedule'),
   })
@@ -83,7 +80,7 @@ export default function SchedulePage() {
       toast.error('No agent assigned yet', { description: 'Please raise a support request and the lender will assign an agent.' })
       return
     }
-    const amountFormatted = (amountPaise / 100).toLocaleString('en-IN')
+    const amountFormatted = formatPaiseToPlain(amountPaise)
     const msg = `Hello ${agentName}, I would like to coordinate cash collection of ₹${amountFormatted} for Installment #${instNumber}${dueDate ? ` (due ${fmtDate(dueDate)})` : ''} on Loan ${data?.loanNumber ?? ''}. - ${candidateName}`
     openWhatsApp(agentPhone, msg)
     toast.success('WhatsApp opened', { description: `Cash pickup message drafted for ${agentName}.` })
@@ -175,7 +172,7 @@ export default function SchedulePage() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="min-h-[44px] text-info border-info/40 hover:bg-info/10"
+                  className="min-h-[44px] text-info-text border-info/40 hover:bg-info/10"
                   onClick={() =>
                     onWhatsAppPickup(
                       nextDue.installmentNumber,
@@ -187,7 +184,7 @@ export default function SchedulePage() {
                   <MessageCircle className="h-4 w-4" /> WhatsApp Agent
                 </Button>
                 ) : (
-                <Button asChild size="lg" variant="outline" className="min-h-[44px] text-info border-info/40 hover:bg-info/10">
+                <Button asChild size="lg" variant="outline" className="min-h-[44px] text-info-text border-info/40 hover:bg-info/10">
                   <Link href="/portal/support">
                     <MessageCircle className="h-4 w-4" /> No agent assigned yet — Contact Support
                   </Link>
@@ -213,6 +210,8 @@ export default function SchedulePage() {
               <div className="space-y-3">
                 {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
               </div>
+            ) : isError ? (
+              <QueryError title="Could not load your schedule" onRetry={() => refetch()} />
             ) : installments.length === 0 ? (
               <EmptyState icon={<CalendarClock className="h-6 w-6" />} title="No installments" description="Your repayment schedule will appear here once a loan is active." />
             ) : (
@@ -234,10 +233,10 @@ export default function SchedulePage() {
                         <div className="flex items-start gap-3">
                           <div className={cn(
                             'h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-sm',
-                            inst.status === 'PAID' ? 'bg-success/15 text-success' :
-                            inst.status === 'DUE' ? 'bg-warning/15 text-warning' :
-                            inst.status === 'OVERDUE' ? 'bg-destructive/15 text-destructive' :
-                            inst.status === 'PARTIALLY_PAID' ? 'bg-warning/15 text-warning' :
+                            inst.status === 'PAID' ? 'bg-success/15 text-success-text' :
+                            inst.status === 'DUE' ? 'bg-warning/15 text-warning-text' :
+                            inst.status === 'OVERDUE' ? 'bg-destructive/15 text-destructive-text' :
+                            inst.status === 'PARTIALLY_PAID' ? 'bg-warning/15 text-warning-text' :
                             'bg-muted text-muted-foreground'
                           )}>
                             {inst.status === 'PAID' ? <CheckCircle2 className="h-5 w-5" /> : `#${inst.installmentNumber}`}
@@ -274,12 +273,12 @@ export default function SchedulePage() {
                                 {inst.status === 'PARTIALLY_PAID' && Number(inst.paidAmount) > 0 && (
                                   <div>
                                     <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Paid So Far</p>
-                                    <p className="text-sm font-bold text-success tabular-nums">{formatPaiseToINR(Number(inst.paidAmount))}</p>
+                                    <p className="text-sm font-bold text-success-text tabular-nums">{formatPaiseToINR(Number(inst.paidAmount))}</p>
                                   </div>
                                 )}
                               </div>
                               {inst.status === 'PAID' && inst.paidAt && (
-                                <p className="text-[11px] text-success inline-flex items-center gap-1">
+                                <p className="text-[11px] text-success-text inline-flex items-center gap-1">
                                   <CheckCircle2 className="h-3 w-3" /> Paid {fmtDate(inst.paidAt)}
                                 </p>
                               )}
@@ -288,7 +287,7 @@ export default function SchedulePage() {
                                   <Button
                                     size="sm"
                                     variant="outline"
-                                    className="h-8 text-info border-info/40 hover:bg-info/10"
+                                    className="h-8 text-info-text border-info/40 hover:bg-info/10"
                                     onClick={() => onWhatsAppPickup(inst.installmentNumber, balanceDuePaise, inst.dueDate)}
                                   >
                                     <MessageCircle className="h-3.5 w-3.5" /> WhatsApp Agent
@@ -303,7 +302,7 @@ export default function SchedulePage() {
                                   <Button
                                     size="sm"
                                     variant="outline"
-                                    className="h-8 text-info border-info/40 hover:bg-info/10"
+                                    className="h-8 text-info-text border-info/40 hover:bg-info/10"
                                     onClick={() => onWhatsAppPickup(inst.installmentNumber, balanceDuePaise, inst.dueDate)}
                                   >
                                     <MessageCircle className="h-3.5 w-3.5" /> WhatsApp Agent

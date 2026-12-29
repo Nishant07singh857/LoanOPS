@@ -16,6 +16,7 @@ import {
 import { encryptPII, hashPII } from '@/lib/server/crypto'
 import { enforceRateLimit } from '@/lib/server/rate-limit'
 import { resolvePrivateStoragePath, validateAndStoreDataUrlUpload } from '@/lib/server/security'
+import { formatPaiseToINR } from '@/lib/money'
 
 const MAX_LOAN_PAISE = 1_000_000_000 // ₹1 Crore in paise
 
@@ -319,7 +320,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
         userId: o.id,
         type: 'APPLICATION_SUBMITTED',
         title: 'New application submitted',
-        message: `${candidate?.fullName} submitted ${updatedApp.applicationNumber} for ₹${Number(updatedApp.principalAmount) / 100}.`,
+        message: `${candidate?.fullName} submitted ${updatedApp.applicationNumber} for ${formatPaiseToINR(updatedApp.principalAmount)}.`,
       },
     })
   }

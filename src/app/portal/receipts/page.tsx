@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -12,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -54,18 +56,13 @@ interface ReceiptRow {
   reference?: string | null
 }
 
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 export default function ReceiptsPage() {
   const { user } = useSession()
   const candidateName = user?.name || 'Candidate'
   const candidateMobile = user?.phone || '—'
   const orgName = user?.organizationName || 'Your Lender'
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['candidate-receipts'],
     queryFn: () => api.get<{ items: ReceiptRow[] }>('/api/candidate/receipts'),
   })
@@ -148,6 +145,8 @@ export default function ReceiptsPage() {
               <div className="space-y-3">
                 {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
               </div>
+            ) : isError ? (
+              <QueryError title="Could not load receipts" onRetry={() => refetch()} />
             ) : receipts.length === 0 ? (
               <EmptyState icon={<FileText className="h-6 w-6" />} title="No receipts yet" description="Your receipts will appear here after your first successful payment." />
             ) : (
@@ -294,8 +293,8 @@ function ReceiptDialog({
             <div className="pt-3 border-t border-border space-y-2">
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1.5">Payment Breakdown</p>
               <BreakRow icon={<IndianRupee className="h-3.5 w-3.5" />} label="Principal" amount={principal} tint="text-primary" />
-              <BreakRow icon={<Banknote className="h-3.5 w-3.5" />} label="Interest" amount={interest} tint="text-info" />
-              {fees > 0 && <BreakRow icon={<Receipt className="h-3.5 w-3.5" />} label="Fees" amount={fees} tint="text-warning" />}
+              <BreakRow icon={<Banknote className="h-3.5 w-3.5" />} label="Interest" amount={interest} tint="text-info-text" />
+              {fees > 0 && <BreakRow icon={<Receipt className="h-3.5 w-3.5" />} label="Fees" amount={fees} tint="text-warning-text" />}
               <div className="flex items-center justify-between pt-2 mt-1 border-t border-border">
                 <span className="text-sm font-semibold">Total Paid</span>
                 <span className="text-base font-bold tabular-nums">{formatPaiseToINR(totalPaid)}</span>

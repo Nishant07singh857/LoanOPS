@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateTimeShortIN as fmtDateTime } from '@/lib/format-date'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Bell, CheckCheck } from 'lucide-react'
 import { SectionHeading } from '@/components/ui/section-heading'
@@ -19,10 +20,6 @@ interface NotificationRow {
   message: string
   isRead: boolean
   createdAt: string
-}
-
-function fmtDateTime(d: string) {
-  return new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 export default function AdminNotificationsPage() {
@@ -104,7 +101,7 @@ export default function AdminNotificationsPage() {
       ) : isError ? (
         <Card>
           <CardContent className="py-10 text-center">
-            <p className="text-sm font-medium text-destructive">Could not load notifications.</p>
+            <p className="text-sm font-medium text-destructive-text">Could not load notifications.</p>
             <p className="text-xs text-muted-foreground mt-1">Please check your connection and try again.</p>
             <Button size="sm" variant="outline" className="mt-4" onClick={() => refetch()}>Retry</Button>
           </CardContent>

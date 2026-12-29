@@ -30,10 +30,10 @@ const variantStyles = {
 
 const iconBg = {
   default: 'bg-primary/10 text-primary',
-  success: 'bg-success/15 text-success',
-  warning: 'bg-warning/15 text-warning',
-  destructive: 'bg-destructive/15 text-destructive',
-  info: 'bg-info/15 text-info',
+  success: 'bg-success/15 text-success-text',
+  warning: 'bg-warning/15 text-warning-text',
+  destructive: 'bg-destructive/15 text-destructive-text',
+  info: 'bg-info/15 text-info-text',
 }
 
 const sparkColor = {
@@ -70,7 +70,7 @@ export function KPICard({ label, value, delta, icon, variant = 'default', classN
                 <div
                   className={cn(
                     'flex items-center gap-1 mt-2 text-xs font-medium',
-                    delta.positive ? 'text-success' : 'text-destructive'
+                    delta.positive ? 'text-success-text' : 'text-destructive-text'
                   )}
                 >
                   {delta.positive ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}

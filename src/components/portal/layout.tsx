@@ -415,7 +415,7 @@ function SidebarContent({
             <p className="text-xs font-medium truncate">{user?.name}</p>
             <p className="text-[10px] text-muted-foreground truncate">{user?.email}</p>
           </div>
-          <Button variant="ghost" size="icon" onClick={onLogout} className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive" aria-label="Sign out">
+          <Button variant="ghost" size="icon" onClick={onLogout} className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive-text" aria-label="Sign out">
             <LogOut className="h-3.5 w-3.5" />
           </Button>
         </div>
@@ -569,7 +569,7 @@ function UserMenu({ user, initials, onLogout, halo = false }: { user: any; initi
                 <span className="text-xs text-muted-foreground capitalize">{theme}</span>
               </button>
               <Separator className="my-1" />
-              <button role="menuitem" onClick={() => { setOpen(false); onLogout() }} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-muted text-destructive transition-colors">
+              <button role="menuitem" onClick={() => { setOpen(false); onLogout() }} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm hover:bg-muted text-destructive-text transition-colors">
                 <LogOut className="h-4 w-4" /> Sign out
               </button>
             </div>

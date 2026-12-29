@@ -1,6 +1,8 @@
 'use client'
 
 import * as React from 'react'
+import { formatEnumLabel } from '@/lib/status'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -13,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -54,12 +57,6 @@ const methodIcon: Record<string, React.ReactNode> = {
   BANK_TRANSFER: <Building2 className="h-3.5 w-3.5" />,
 }
 
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  const date = new Date(d)
-  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 export default function PaymentsPage() {
   const [method, setMethod] = React.useState<string>('all')
   const [status, setStatus] = React.useState<string>('all')
@@ -83,7 +80,7 @@ export default function PaymentsPage() {
     },
   })
 
-  const { data: dashboard } = useQuery({
+  const { data: dashboard, isError: dashboardError, refetch: refetchDashboard } = useQuery({
     queryKey: ['owner-dashboard'],
     queryFn: () => api.get<{ totalDisbursed?: string }>('/api/owner/dashboard'),
   })
@@ -104,6 +101,7 @@ export default function PaymentsPage() {
         icon={<Receipt className="h-5 w-5" />}
       />
 
+      {dashboardError && <QueryError compact title="Could not load total disbursed" onRetry={() => refetchDashboard()} />}
       <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         <StaggerItem>
           <KPICard label="Total Collected" value={formatPaiseToINRShort(totalToday)} icon={<Receipt className="h-5 w-5" />} variant="success" />
@@ -182,8 +180,8 @@ export default function PaymentsPage() {
               </div>
             ) : isError ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center space-y-3" role="alert">
-                <AlertTriangle className="h-6 w-6 text-destructive mx-auto" />
-                <p className="text-sm font-medium text-destructive">Failed to load payments</p>
+                <AlertTriangle className="h-6 w-6 text-destructive-text mx-auto" />
+                <p className="text-sm font-medium text-destructive-text">Failed to load payments</p>
                 <Button variant="outline" size="sm" className="h-11 px-4" onClick={() => refetch()}>
                   Retry
                 </Button>
@@ -214,7 +212,7 @@ export default function PaymentsPage() {
                           <TableCell className="font-mono text-xs">{r.loanNumber}</TableCell>
                           <TableCell>
                             <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium">
-                              {methodIcon[r.method]}{r.method.replace(/_/g, ' ')}
+                              {methodIcon[r.method]}{formatEnumLabel(r.method)}
                             </span>
                           </TableCell>
                           <TableCell className="text-sm">{fmtDate(r.createdAt)}</TableCell>
@@ -252,7 +250,7 @@ export default function PaymentsPage() {
                         </div>
                         <div className="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-border">
                           <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Amount</p><p className="text-sm font-semibold tabular-nums">{formatPaiseToINR(Number(r.amount))}</p></div>
-                          <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Method</p><p className="text-xs sm:text-sm inline-flex items-center gap-1.5">{methodIcon[r.method]}{r.method.replace(/_/g, ' ')}</p></div>
+                          <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Method</p><p className="text-xs sm:text-sm inline-flex items-center gap-1.5">{methodIcon[r.method]}{formatEnumLabel(r.method)}</p></div>
                           <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Date</p><p className="text-sm">{fmtDate(r.createdAt)}</p></div>
                           {r.receiptNumber && (
                             <div className="flex items-end">
@@ -310,7 +308,7 @@ export default function PaymentsPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Method</span>
-                  <span>{selectedReceipt.method.replace(/_/g, ' ')}</span>
+                  <span>{formatEnumLabel(selectedReceipt.method)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Date</span>

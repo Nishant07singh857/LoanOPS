@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import {
@@ -55,12 +56,6 @@ interface DisbursementRow {
   initiatedAt: string
   completedAt?: string | null
   initiatedBy: string
-}
-
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  const date = new Date(d)
-  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 export default function DisbursementsPage() {
@@ -152,8 +147,8 @@ export default function DisbursementsPage() {
               </div>
             ) : pendingError ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center space-y-3" role="alert">
-                <AlertTriangle className="h-6 w-6 text-destructive mx-auto" />
-                <p className="text-sm font-medium text-destructive">Failed to load pending disbursements</p>
+                <AlertTriangle className="h-6 w-6 text-destructive-text mx-auto" />
+                <p className="text-sm font-medium text-destructive-text">Failed to load pending disbursements</p>
                 <Button variant="outline" size="sm" className="h-11 px-4" onClick={() => refetchPending()}>Retry</Button>
               </div>
             ) : pending.length === 0 ? (
@@ -253,8 +248,8 @@ export default function DisbursementsPage() {
               </div>
             ) : disbursedError ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center space-y-3" role="alert">
-                <AlertTriangle className="h-6 w-6 text-destructive mx-auto" />
-                <p className="text-sm font-medium text-destructive">Failed to load recent disbursements</p>
+                <AlertTriangle className="h-6 w-6 text-destructive-text mx-auto" />
+                <p className="text-sm font-medium text-destructive-text">Failed to load recent disbursements</p>
                 <Button variant="outline" size="sm" className="h-11 px-4" onClick={() => refetchDisbursed()}>Retry</Button>
               </div>
             ) : recent.length === 0 ? (
@@ -283,7 +278,7 @@ export default function DisbursementsPage() {
                           </TableCell>
                           <TableCell className="font-medium">{d.candidateName}</TableCell>
                           <TableCell className="text-right tabular-nums">{formatPaiseToINR(Number(d.amount))}</TableCell>
-                          <TableCell><span className={cn('inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium', d.method === 'OFFLINE' ? 'bg-muted' : 'bg-info/15 text-info')}>{d.method}</span></TableCell>
+                          <TableCell><span className={cn('inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium', d.method === 'OFFLINE' ? 'bg-muted' : 'bg-info/15 text-info-text')}>{d.method}</span></TableCell>
                           <TableCell className="font-mono text-xs">{d.reference ?? '—'}</TableCell>
                           <TableCell className="text-xs">{d.initiatedBy}</TableCell>
                           <TableCell className="text-sm">{fmtDate(d.initiatedAt)}</TableCell>

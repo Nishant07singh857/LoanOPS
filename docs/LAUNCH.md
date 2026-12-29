@@ -91,6 +91,9 @@ includes a public status page).
   (~₹1,000/yr). After adding it in Vercel → Domains, update
   `NEXT_PUBLIC_APP_URL`, redeploy, and re-verify Search Console
   under the new domain (a Domain property then becomes possible).
+  Also update the hardcoded `https://loanops.vercel.app` URLs in
+  `public/llms.txt` — it is a static file and does not read
+  `NEXT_PUBLIC_APP_URL` (sitemap/robots/canonicals do).
 - **Production re-seed** — the live database still holds the old
   incoherent demo seed (2024 dates, empty ledger). Approving a
   re-seed (the `seed-production.yml` workflow, reset mode) replaces

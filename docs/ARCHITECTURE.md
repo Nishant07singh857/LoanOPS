@@ -93,7 +93,7 @@ src/app/** pages (React client components)
   (`money.ts`), the client-side preview mirror of the financial engine
   (`financial-engine.ts`, see §4), mobile canonicalization
   (`mobile.ts`), loan-term ceilings (`loan-terms.ts`), reminder
-  date math (`reminders.ts`), CSV injection-safe export (`csv.ts`),
+  date math (`reminders.ts`), spreadsheet formula-injection-safe Excel export (`spreadsheet.ts`, `server/report-xlsx.ts`),
   compliance copy/config (`compliance-config.ts`).
 - **Security headers** have one source of truth,
   `src/lib/security-headers.ts`, consumed by both `next.config.ts`

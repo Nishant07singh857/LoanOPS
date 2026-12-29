@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { LifeBuoy, Plus, Send } from 'lucide-react'
 import { SectionHeading } from '@/components/ui/section-heading'
@@ -11,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
@@ -51,10 +53,6 @@ const CATEGORIES = [
   'App Bug', 'Repayment', 'Cash Verification', 'Reassignment', 'PTP', 'Other',
 ]
 
-function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 export default function AgentSupportPage() {
   const queryClient = useQueryClient()
   const [newOpen, setNewOpen] = React.useState(false)
@@ -68,7 +66,7 @@ export default function AgentSupportPage() {
   const activeCount = tickets.filter((t) => t.status === 'OPEN' || t.status === 'IN_REVIEW').length
   const activeTicket = tickets.find((t) => t.id === activeId) ?? null
 
-  const { data: thread, isLoading: threadLoading } = useQuery({
+  const { data: thread, isLoading: threadLoading, isError: threadError, refetch: refetchThread } = useQuery({
     queryKey: ['agent-support-thread', activeId],
     queryFn: () => api.get<TicketDetail>(`/api/agent/support/${activeId}`),
     enabled: !!activeId,
@@ -125,7 +123,7 @@ export default function AgentSupportPage() {
               </div>
             ) : isError ? (
               <div className="text-center py-8">
-                <p className="text-sm font-medium text-destructive">Could not load your tickets.</p>
+                <p className="text-sm font-medium text-destructive-text">Could not load your tickets.</p>
                 <p className="text-xs text-muted-foreground mt-1">Please check your connection and try again.</p>
                 <Button size="sm" variant="outline" className="mt-4" onClick={() => refetch()}>Retry</Button>
               </div>
@@ -183,11 +181,13 @@ export default function AgentSupportPage() {
               {activeTicket ? `${activeTicket.subject}${activeTicket.candidate?.fullName ? ` · Borrower: ${activeTicket.candidate.fullName}` : ''}` : ''}
             </DialogDescription>
           </DialogHeader>
-          {threadLoading || !thread ? (
+          {threadLoading ? (
             <div className="space-y-3">
               <Skeleton className="h-20 w-full" />
               <Skeleton className="h-20 w-full" />
             </div>
+          ) : threadError || !thread ? (
+            <QueryError title="Could not load this conversation" onRetry={() => refetchThread()} />
           ) : (
             <div className="space-y-4">
               <TicketThread
@@ -279,7 +279,7 @@ function NewTicketDialog({
           <div>
             <Label htmlFor="ticket-candidate">Borrower</Label>
             {candError ? (
-              <p className="text-xs text-destructive mt-1.5">Could not load borrowers. Close and reopen this dialog to retry.</p>
+              <p className="text-xs text-destructive-text mt-1.5">Could not load borrowers. Close and reopen this dialog to retry.</p>
             ) : (
               <Select value={candidateId} onValueChange={setCandidateId} disabled={candLoading}>
                 <SelectTrigger id="ticket-candidate" className="mt-1.5">

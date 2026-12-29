@@ -70,7 +70,7 @@ export default function AgentPerformancePage() {
       {isError ? (
         <Card>
           <CardContent className="py-10 text-center">
-            <p className="text-sm font-medium text-destructive">Could not load your performance data.</p>
+            <p className="text-sm font-medium text-destructive-text">Could not load your performance data.</p>
             <p className="text-xs text-muted-foreground mt-1">This is a loading error — please try again.</p>
             <Button size="sm" variant="outline" className="mt-4" onClick={() => refetch()}>Retry</Button>
           </CardContent>
@@ -104,8 +104,8 @@ export default function AgentPerformancePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
             <FadeIn><Card className="shadow-premium border-info/15"><CardContent className="p-4"><p className="text-xs text-muted-foreground">PTP Created</p><p className="text-2xl font-bold tabular-nums mt-1">{p.ptpCreated}</p></CardContent></Card></FadeIn>
-            <FadeIn delay={0.05}><Card className="shadow-premium border-success/15"><CardContent className="p-4"><p className="text-xs text-muted-foreground">PTP Fulfilled</p><p className="text-2xl font-bold tabular-nums mt-1 text-success">{p.ptpFulfilled}</p></CardContent></Card></FadeIn>
-            <FadeIn delay={0.1}><Card className="shadow-premium border-destructive/15"><CardContent className="p-4"><p className="text-xs text-muted-foreground">PTP Broken</p><p className="text-2xl font-bold tabular-nums mt-1 text-destructive">{p.ptpBroken}</p><p className="text-[11px] text-muted-foreground mt-1">Fulfillment rate: <span className="font-semibold text-success">{p.ptpFulfillmentRate}%</span></p></CardContent></Card></FadeIn>
+            <FadeIn delay={0.05}><Card className="shadow-premium border-success/15"><CardContent className="p-4"><p className="text-xs text-muted-foreground">PTP Fulfilled</p><p className="text-2xl font-bold tabular-nums mt-1 text-success-text">{p.ptpFulfilled}</p></CardContent></Card></FadeIn>
+            <FadeIn delay={0.1}><Card className="shadow-premium border-destructive/15"><CardContent className="p-4"><p className="text-xs text-muted-foreground">PTP Broken</p><p className="text-2xl font-bold tabular-nums mt-1 text-destructive-text">{p.ptpBroken}</p><p className="text-[11px] text-muted-foreground mt-1">Fulfillment rate: <span className="font-semibold text-success-text">{p.ptpFulfillmentRate}%</span></p></CardContent></Card></FadeIn>
           </div>
         </>
       ) : null}

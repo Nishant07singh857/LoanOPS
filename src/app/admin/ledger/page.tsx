@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import { useQuery } from '@tanstack/react-query'
 import {
   BookOpen, Download, Search, Info, ArrowDownRight, ArrowUpRight,
@@ -21,7 +22,7 @@ import {
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
 import { formatPaiseToINR, formatPaiseToINRShort, pluralize } from '@/lib/money'
-import { escapeCsvCell } from '@/lib/csv'
+import { formatEnumLabel } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 interface LedgerRow {
@@ -48,77 +49,79 @@ const typeIcon: Record<string, React.ReactNode> = {
 }
 
 const typeTint: Record<string, string> = {
-  DISBURSEMENT: 'bg-destructive/15 text-destructive',
-  PAYMENT_PRINCIPAL: 'bg-success/15 text-success',
-  PAYMENT_INTEREST: 'bg-success/15 text-success',
-  PAYMENT_FEES: 'bg-info/15 text-info',
-  REFUND: 'bg-warning/15 text-warning',
-  CORRECTION: 'bg-warning/15 text-warning',
-  REVERSAL: 'bg-warning/15 text-warning',
-  FEE: 'bg-info/15 text-info',
-}
-
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  const date = new Date(d)
-  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  DISBURSEMENT: 'bg-destructive/15 text-destructive-text',
+  PAYMENT_PRINCIPAL: 'bg-success/15 text-success-text',
+  PAYMENT_INTEREST: 'bg-success/15 text-success-text',
+  PAYMENT_FEES: 'bg-info/15 text-info-text',
+  REFUND: 'bg-warning/15 text-warning-text',
+  CORRECTION: 'bg-warning/15 text-warning-text',
+  REVERSAL: 'bg-warning/15 text-warning-text',
+  FEE: 'bg-info/15 text-info-text',
 }
 
 export default function LedgerPage() {
   const [search, setSearch] = React.useState('')
   const [typeFilter, setTypeFilter] = React.useState('all')
 
+  const trimmedSearch = search.trim()
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['owner-ledger', typeFilter],
+    queryKey: ['owner-ledger', typeFilter, trimmedSearch],
     queryFn: () => {
       const params = new URLSearchParams({ pageSize: '100' })
       if (typeFilter !== 'all') params.set('type', typeFilter)
-      return api.get<{ items: LedgerRow[]; total: number }>(`/api/owner/ledger?${params.toString()}`)
+      if (trimmedSearch) params.set('search', trimmedSearch)
+      return api.get<{
+        items: LedgerRow[]
+        total: number
+        totalAmount: string
+        counts: { disbursements: number; collections: number }
+      }>(`/api/owner/ledger?${params.toString()}`)
     },
   })
+  const [exporting, setExporting] = React.useState(false)
 
   const allEntries = data?.items ?? []
-  const filtered = allEntries.filter((e) => {
-    if (!search.trim()) return true
-    const q = search.toLowerCase()
-    return (
-      e.entryNumber.toLowerCase().includes(q) ||
-      e.type.toLowerCase().includes(q) ||
-      e.debitAccount.toLowerCase().includes(q) ||
-      e.creditAccount.toLowerCase().includes(q) ||
-      (e.description ?? '').toLowerCase().includes(q) ||
-      (e.reference ?? '').toLowerCase().includes(q)
-    )
-  })
-  const totalDebit = filtered.reduce((s, e) => s + Number(e.amount), 0)
+  const filtered = allEntries
+  const totalDebit = Number(data?.totalAmount ?? 0)
 
-  const handleExportCsv = () => {
-    if (filtered.length === 0) {
+  const handleExportExcel = async () => {
+    if ((data?.total ?? 0) === 0) {
       toast.error('No ledger entries to export')
       return
     }
-    const headers = ['Entry Number', 'Type', 'Debit Account', 'Credit Account', 'Amount (INR)', 'Description', 'Reference', 'Date']
-    const rows = filtered.map((e) => [
-      e.entryNumber,
-      e.type,
-      e.debitAccount,
-      e.creditAccount,
-      (Number(e.amount) / 100).toFixed(2),
-      e.description ?? '',
-      e.reference ?? '',
-      fmtDate(e.createdAt),
-    ])
-    const csv = [headers.map(escapeCsvCell).join(','), ...rows.map((r) => r.map(escapeCsvCell).join(','))].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `ledger-${new Date().toISOString().slice(0, 10)}.csv`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-    toast.success('Exporting ledger...', { description: `${pluralize(filtered.length, 'entry', 'entries')} exported to CSV.` })
+    setExporting(true)
+    try {
+      const params = new URLSearchParams({ format: 'xlsx' })
+      if (typeFilter !== 'all') params.set('type', typeFilter)
+      if (trimmedSearch) params.set('search', trimmedSearch)
+      const response = await fetch(`/api/owner/ledger?${params.toString()}`, {
+        credentials: 'same-origin',
+      })
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null)
+        throw new Error(payload?.error?.message || 'Excel export failed. Please try again.')
+      }
+      const blob = await response.blob()
+      const disposition = response.headers.get('Content-Disposition') ?? ''
+      const filename = disposition.match(/filename="([^"]+)"/)?.[1] ?? 'ledger.xlsx'
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+      toast.success('Excel download started', {
+        description: `${pluralize(data?.total ?? 0, 'entry', 'entries')} exported to Excel.`,
+      })
+    } catch (err) {
+      toast.error('Could not export ledger', {
+        description: err instanceof Error ? err.message : 'Please try again.',
+      })
+    } finally {
+      setExporting(false)
+    }
   }
 
   return (
@@ -132,19 +135,20 @@ export default function LedgerPage() {
             variant="outline"
             size="sm"
             className="h-11 px-4"
-            aria-label="Export ledger entries as CSV"
-            onClick={handleExportCsv}
+            aria-label="Export ledger entries as Excel"
+            onClick={handleExportExcel}
+            disabled={exporting || isLoading || (data?.total ?? 0) === 0}
           >
-            <Download className="h-4 w-4" /> Export
+            <Download className="h-4 w-4" /> {exporting ? 'Exporting…' : 'Export Excel'}
           </Button>
         }
       />
 
       <FadeIn>
         <div className="rounded-xl border border-info/30 bg-info/5 px-4 py-3 flex items-start gap-3 text-sm">
-          <Info className="h-4 w-4 text-info flex-shrink-0 mt-0.5" />
+          <Info className="h-4 w-4 text-info-text flex-shrink-0 mt-0.5" />
           <div>
-            <p className="font-medium text-info">Ledger is append-only</p>
+            <p className="font-medium text-info-text">Ledger is append-only</p>
             <p className="text-muted-foreground text-xs mt-0.5">No frontend balance editing. Corrections require approval and are recorded as separate entries with reversal references.</p>
           </div>
         </div>
@@ -155,7 +159,7 @@ export default function LedgerPage() {
           <Card className="shadow-premium">
             <CardContent className="p-4">
               <p className="text-xs text-muted-foreground">Total Entries</p>
-              <p className="text-2xl font-bold tabular-nums">{allEntries.length}</p>
+              <p className="text-2xl font-bold tabular-nums">{data?.total ?? 0}</p>
             </CardContent>
           </Card>
         </FadeIn>
@@ -171,7 +175,7 @@ export default function LedgerPage() {
           <Card className="shadow-premium">
             <CardContent className="p-4">
               <p className="text-xs text-muted-foreground">Disbursements</p>
-              <p className="text-2xl font-bold tabular-nums text-destructive">{allEntries.filter((e) => e.type === 'DISBURSEMENT').length}</p>
+              <p className="text-2xl font-bold tabular-nums text-destructive-text">{data?.counts.disbursements ?? 0}</p>
             </CardContent>
           </Card>
         </FadeIn>
@@ -179,7 +183,7 @@ export default function LedgerPage() {
           <Card className="shadow-premium">
             <CardContent className="p-4">
               <p className="text-xs text-muted-foreground">Collections</p>
-              <p className="text-2xl font-bold tabular-nums text-success">{allEntries.filter((e) => e.type.startsWith('PAYMENT')).length}</p>
+              <p className="text-2xl font-bold tabular-nums text-success-text">{data?.counts.collections ?? 0}</p>
             </CardContent>
           </Card>
         </FadeIn>
@@ -230,8 +234,8 @@ export default function LedgerPage() {
               </div>
             ) : isError ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center space-y-3" role="alert">
-                <AlertTriangle className="h-6 w-6 text-destructive mx-auto" />
-                <p className="text-sm font-medium text-destructive">Failed to load ledger entries</p>
+                <AlertTriangle className="h-6 w-6 text-destructive-text mx-auto" />
+                <p className="text-sm font-medium text-destructive-text">Failed to load ledger entries</p>
                 <Button variant="outline" size="sm" className="h-11 px-4" onClick={() => refetch()}>Retry</Button>
               </div>
             ) : filtered.length === 0 ? (
@@ -258,14 +262,14 @@ export default function LedgerPage() {
                           <TableCell className="pl-6 font-mono text-xs font-semibold">{e.entryNumber}</TableCell>
                           <TableCell>
                             <span className={cn('inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium', typeTint[e.type] || 'bg-muted text-muted-foreground')}>
-                              {typeIcon[e.type]} {e.type.replace(/_/g, ' ')}
+                              {typeIcon[e.type]} {formatEnumLabel(e.type)}
                             </span>
                           </TableCell>
                           <TableCell className="text-sm">
-                            <span className="inline-flex items-center gap-1 text-destructive"><ArrowDownRight className="h-3 w-3" />{e.debitAccount}</span>
+                            <span className="inline-flex items-center gap-1 text-destructive-text"><ArrowDownRight className="h-3 w-3" />{e.debitAccount}</span>
                           </TableCell>
                           <TableCell className="text-sm">
-                            <span className="inline-flex items-center gap-1 text-success"><ArrowUpRight className="h-3 w-3" />{e.creditAccount}</span>
+                            <span className="inline-flex items-center gap-1 text-success-text"><ArrowUpRight className="h-3 w-3" />{e.creditAccount}</span>
                           </TableCell>
                           <TableCell className="text-right tabular-nums font-medium">{formatPaiseToINR(Number(e.amount))}</TableCell>
                           <TableCell className="text-xs text-muted-foreground max-w-[280px] truncate">{e.description ?? '—'}</TableCell>
@@ -282,13 +286,13 @@ export default function LedgerPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="font-mono text-xs font-semibold truncate">{e.entryNumber}</p>
-                          <span className={cn('inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium mt-1', typeTint[e.type] || 'bg-muted text-muted-foreground')}>{typeIcon[e.type]} {e.type.replace(/_/g, ' ')}</span>
+                          <span className={cn('inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium mt-1', typeTint[e.type] || 'bg-muted text-muted-foreground')}>{typeIcon[e.type]} {formatEnumLabel(e.type)}</span>
                         </div>
                         <p className="text-sm font-semibold tabular-nums flex-shrink-0">{formatPaiseToINR(Number(e.amount))}</p>
                       </div>
                       <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-border text-xs">
-                        <div className="min-w-0"><p className="text-muted-foreground">Debit</p><p className="text-destructive font-medium truncate">{e.debitAccount}</p></div>
-                        <div className="min-w-0"><p className="text-muted-foreground">Credit</p><p className="text-success font-medium truncate">{e.creditAccount}</p></div>
+                        <div className="min-w-0"><p className="text-muted-foreground">Debit</p><p className="text-destructive-text font-medium truncate">{e.debitAccount}</p></div>
+                        <div className="min-w-0"><p className="text-muted-foreground">Credit</p><p className="text-success-text font-medium truncate">{e.creditAccount}</p></div>
                       </div>
                       <p className="text-xs text-muted-foreground mt-2 break-words">{e.description ?? '—'}</p>
                       <p className="text-[11px] text-muted-foreground mt-1">{fmtDate(e.createdAt)} · {e.reference ?? '—'}</p>

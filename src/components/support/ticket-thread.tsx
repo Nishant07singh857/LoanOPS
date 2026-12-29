@@ -102,7 +102,7 @@ export function TicketThread({
 
         {resolution && (
           <div className="rounded-lg bg-success/10 border border-success/20 p-3">
-            <p className="text-[11px] font-semibold text-success">Resolution notes</p>
+            <p className="text-[11px] font-semibold text-success-text">Resolution notes</p>
             <p className="text-sm whitespace-pre-wrap mt-1">{resolution}</p>
           </div>
         )}

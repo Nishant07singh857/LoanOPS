@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -16,6 +17,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -27,7 +29,7 @@ import {
 import { PaginationControls } from '@/components/ui/pagination-controls'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
-import { formatPaiseToINR } from '@/lib/money'
+import {formatPaiseToINR, formatPaiseToPlain} from '@/lib/money'
 import { openWhatsApp, buildWhatsAppMessage, WHATSAPP_TEMPLATES } from '@/lib/whatsapp'
 import { useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
@@ -64,11 +66,6 @@ interface CandidateRow {
   activeLoanNumbers: string[]
 }
 
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 function isToday(d: Date) {
   const n = new Date()
   return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()
@@ -86,7 +83,7 @@ export default function AgentPtpPage() {
     setPage(1)
   }, [chip])
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['agent-ptp', chip, page],
     queryFn: () => api.get<{ items: PtpRow[]; total: number }>(
       `/api/agent/ptp?pageSize=100&page=${page}${chip !== 'ALL' ? `&status=${chip}` : ''}`
@@ -124,7 +121,7 @@ export default function AgentPtpPage() {
     const msg = buildWhatsAppMessage(WHATSAPP_TEMPLATES.PTP_REMINDER, {
       candidateName: p.candidate.fullName,
       loanNumber: p.loan.loanNumber,
-      amount: (Number(p.promisedAmount) / 100).toLocaleString('en-IN'),
+      amount: formatPaiseToPlain(p.promisedAmount),
       dueDate: fmtDate(p.promiseDate),
       orgName: user?.organizationName,
     })
@@ -186,6 +183,8 @@ export default function AgentPtpPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-44 w-full" />)}
         </div>
+      ) : isError ? (
+        <QueryError title="Could not load PTPs" onRetry={() => refetch()} />
       ) : all.length === 0 ? (
         <EmptyState icon={<Handshake className="h-6 w-6" />} title="No PTPs in this view" description="Create a PTP to see it here." />
       ) : (
@@ -199,10 +198,10 @@ export default function AgentPtpPage() {
                     <Avatar className="h-10 w-10 flex-shrink-0">
                       <AvatarFallback className={cn(
                         'text-xs font-semibold',
-                        p.status === 'BROKEN' ? 'bg-destructive/10 text-destructive' :
-                        p.status === 'FULFILLED' ? 'bg-success/10 text-success' :
+                        p.status === 'BROKEN' ? 'bg-destructive/10 text-destructive-text' :
+                        p.status === 'FULFILLED' ? 'bg-success/10 text-success-text' :
                         p.status === 'CANCELLED' ? 'bg-muted text-muted-foreground' :
-                        'bg-info/10 text-info'
+                        'bg-info/10 text-info-text'
                       )}>
                         {initials(p.candidate.fullName)}
                       </AvatarFallback>
@@ -239,10 +238,10 @@ export default function AgentPtpPage() {
                           <Button size="sm" variant="outline" className="h-8" disabled={fulfillMutation.isPending} onClick={() => fulfillMutation.mutate(p.id)}>
                             <CheckCircle2 className="h-3.5 w-3.5" /> Fulfilled
                           </Button>
-                          <Button size="sm" variant="outline" className="h-8 text-destructive border-destructive/40 hover:bg-destructive/10" disabled={breakMutation.isPending} onClick={() => breakMutation.mutate(p.id)}>
+                          <Button size="sm" variant="outline" className="h-8 text-destructive-text border-destructive/40 hover:bg-destructive/10" disabled={breakMutation.isPending} onClick={() => breakMutation.mutate(p.id)}>
                             <XCircle className="h-3.5 w-3.5" /> Broken
                           </Button>
-                          <Button size="sm" variant="outline" className="h-8 text-info border-info/40 hover:bg-info/10" onClick={() => onReminder(p)}>
+                          <Button size="sm" variant="outline" className="h-8 text-info-text border-info/40 hover:bg-info/10" onClick={() => onReminder(p)}>
                             <MessageCircle className="h-3.5 w-3.5" /> Reminder
                           </Button>
                         </div>
@@ -274,7 +273,7 @@ export default function AgentPtpPage() {
 
 function NewPtpDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const queryClient = useQueryClient()
-  const { data: candidatesData } = useQuery({
+  const { data: candidatesData, isError: candidatesError, refetch: refetchCandidates } = useQuery({
     queryKey: ['agent-candidates-for-ptp'],
     queryFn: () => api.get<{ items: CandidateRow[] }>('/api/agent/candidates?pageSize=100'),
   })
@@ -355,6 +354,7 @@ function NewPtpDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
           <DialogDescription>Capture a candidate's commitment to pay.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
+          {candidatesError && <QueryError compact title="Could not load candidates" onRetry={() => refetchCandidates()} />}
           <div className="space-y-1.5">
             <Label>Candidate</Label>
             <Select value={candidateId} onValueChange={onCandidateChange}>

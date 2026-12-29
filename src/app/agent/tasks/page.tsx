@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -27,7 +28,7 @@ import { PaginationControls } from '@/components/ui/pagination-controls'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
 import { generateCashIdempotencyKey, postCashCollectionWithIdempotency } from '@/lib/idempotency'
-import { formatPaiseToINR } from '@/lib/money'
+import {formatPaiseToINR, formatPaiseToPlain} from '@/lib/money'
 import { openWhatsApp, buildWhatsAppMessage, WHATSAPP_TEMPLATES } from '@/lib/whatsapp'
 import { useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
@@ -106,7 +107,7 @@ export default function AgentTasksPage() {
     setPage(1)
   }, [chip, status, search])
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['agent-tasks', status, page],
     queryFn: () => api.get<{ items: TaskRow[]; total: number }>(
       `/api/agent/tasks?pageSize=100&page=${page}${status !== 'ALL' ? `&status=${status}` : ''}`
@@ -147,7 +148,7 @@ export default function AgentTasksPage() {
     const msg = buildWhatsAppMessage(WHATSAPP_TEMPLATES.PAYMENT_REMINDER, {
       candidateName: t.candidate.fullName,
       loanNumber: t.loan?.loanNumber ?? '',
-      amount: t.amount ? (Number(t.amount) / 100).toLocaleString('en-IN') : '0',
+      amount: t.amount ? formatPaiseToPlain(t.amount) : '0',
       dueDate: new Date(t.dueDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
       orgName: user?.organizationName,
     })
@@ -227,6 +228,8 @@ export default function AgentTasksPage() {
         <div className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32 w-full" />)}
         </div>
+      ) : isError ? (
+        <QueryError title="Could not load tasks" onRetry={() => refetch()} />
       ) : filtered.length === 0 ? (
         <EmptyState icon={<ListTodo className="h-6 w-6" />} title="No tasks match these filters" description="Try adjusting filters or status." />
       ) : (
@@ -285,7 +288,7 @@ export default function AgentTasksPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-8 text-success border-success/40 hover:bg-success/10"
+                              className="h-8 text-success-text border-success/40 hover:bg-success/10"
                               onClick={() => setCollectTask(t)}
                             >
                               <Banknote className="h-3.5 w-3.5" /> Collect Cash
@@ -299,7 +302,7 @@ export default function AgentTasksPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-8 text-info border-info/40 hover:bg-info/10"
+                            className="h-8 text-info-text border-info/40 hover:bg-info/10"
                             onClick={() => onWhatsApp(t)}
                           >
                             <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
@@ -345,7 +348,7 @@ function TaskCollectCashDialog({ task, onClose }: { task: TaskRow | null; onClos
   const [proofFileName, setProofFileName] = React.useState('')
   const [idempotencyKey, setIdempotencyKey] = React.useState(() => generateCashIdempotencyKey())
 
-  const { data: candidateDetail, isLoading } = useQuery({
+  const { data: candidateDetail, isLoading, isError: candidateError, refetch: refetchCandidate } = useQuery({
     queryKey: ['agent-candidate', task?.candidate.id],
     queryFn: () => api.get<any>(`/api/agent/candidates/${task!.candidate.id}`),
     enabled: Boolean(task?.candidate.id),
@@ -480,7 +483,7 @@ function TaskCollectCashDialog({ task, onClose }: { task: TaskRow | null; onClos
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Banknote className="h-5 w-5 text-success" /> Collect Cash
+            <Banknote className="h-5 w-5 text-success-text" /> Collect Cash
           </DialogTitle>
           <DialogDescription>
             Record cash repayment from borrower. Schedule updates immediately and a digital receipt is issued.
@@ -489,6 +492,7 @@ function TaskCollectCashDialog({ task, onClose }: { task: TaskRow | null; onClos
 
         {task && (
           <div className="space-y-4">
+            {candidateError && <QueryError compact title="Could not load loan details" description="Outstanding amounts may be missing. Retry before collecting cash." onRetry={() => refetchCandidate()} />}
             <div className="rounded-xl border border-border bg-muted/40 p-3.5 space-y-2 text-sm">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Candidate</span>
@@ -559,7 +563,7 @@ function TaskCollectCashDialog({ task, onClose }: { task: TaskRow | null; onClos
                   onChange={(e) => handleAmountChange(e.target.value)}
                 />
                 {amountRupees && !isAmountValid && totalOutstandingPaise > 0 && (
-                  <p className="text-[11px] text-destructive">
+                  <p className="text-[11px] text-destructive-text">
                     Must be between ₹1 and {formatPaiseToINR(totalOutstandingPaise)}
                   </p>
                 )}
@@ -593,7 +597,7 @@ function TaskCollectCashDialog({ task, onClose }: { task: TaskRow | null; onClos
               </label>
             </div>
 
-            <div className="rounded-lg bg-info/10 border border-info/20 p-2.5 text-[11px] text-info flex items-center gap-2">
+            <div className="rounded-lg bg-info/10 border border-info/20 p-2.5 text-[11px] text-info-text flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 flex-shrink-0" />
               <span>Idempotency-protected · Schedule updates immediately &amp; issues a digital receipt.</span>
             </div>
@@ -604,7 +608,7 @@ function TaskCollectCashDialog({ task, onClose }: { task: TaskRow | null; onClos
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button
             onClick={() => collectMutation.mutate()}
-            disabled={collectMutation.isPending || isLoading || !isAmountValid || !collectionDate}
+            disabled={collectMutation.isPending || isLoading || candidateError || !isAmountValid || !collectionDate}
           >
             <Banknote className="h-4 w-4" />
             {collectMutation.isPending ? 'Recording…' : 'Confirm Cash Collection'}
@@ -617,7 +621,7 @@ function TaskCollectCashDialog({ task, onClose }: { task: TaskRow | null; onClos
 
 function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const queryClient = useQueryClient()
-  const { data: candidatesData } = useQuery({
+  const { data: candidatesData, isError: candidatesError, refetch: refetchCandidates } = useQuery({
     queryKey: ['agent-candidates-for-task'],
     queryFn: () => api.get<{ items: CandidateRow[] }>('/api/agent/candidates?pageSize=100'),
   })
@@ -698,6 +702,7 @@ function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
           <DialogDescription>Create a follow-up task assigned to yourself.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
+          {candidatesError && <QueryError compact title="Could not load candidates" onRetry={() => refetchCandidates()} />}
           <div className="space-y-1.5">
             <Label>Candidate</Label>
             <Select value={candidateId} onValueChange={onCandidateChange}>

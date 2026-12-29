@@ -1,6 +1,8 @@
 'use client'
 
 import * as React from 'react'
+import { formatEnumLabel } from '@/lib/status'
+import { formatDateTimeShortIN as fmtDateTime } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -16,6 +18,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -75,13 +78,6 @@ function isToday(d: Date) {
 function isFuture(d: Date) { return d > new Date() }
 function isPast(d: Date) { return d < new Date() && !isToday(d) }
 
-function fmtDateTime(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleString('en-IN', {
-    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
-  })
-}
-
 export default function AgentFollowupsPage() {
   const queryClient = useQueryClient()
   const [chip, setChip] = React.useState<ChipKey>('ALL')
@@ -93,7 +89,7 @@ export default function AgentFollowupsPage() {
     setPage(1)
   }, [chip])
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['agent-follow-ups', page],
     queryFn: () => api.get<{ items: FollowUp[]; total: number }>(`/api/agent/follow-ups?pageSize=100&page=${page}`),
   })
@@ -167,6 +163,8 @@ export default function AgentFollowupsPage() {
         <div className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}
         </div>
+      ) : isError ? (
+        <QueryError title="Could not load follow-ups" onRetry={() => refetch()} />
       ) : filtered.length === 0 ? (
         <EmptyState icon={<PhoneCall className="h-6 w-6" />} title="No follow-ups in this view" description="Schedule a follow-up to see it here." />
       ) : (
@@ -194,7 +192,7 @@ export default function AgentFollowupsPage() {
                             <p className="font-mono text-[11px] text-muted-foreground">{f.loan?.loanNumber ?? '—'}</p>
                           </div>
                           <div className="flex items-center gap-2">
-                            <StatusBadge variant={methodBadge[f.contactMethod] as any}>{f.contactMethod.replace(/_/g, ' ')}</StatusBadge>
+                            <StatusBadge variant={methodBadge[f.contactMethod] as any}>{formatEnumLabel(f.contactMethod)}</StatusBadge>
                             <StatusBadge variant={overdue ? 'OVERDUE' : f.outcome ? 'RESOLVED' : 'ASSIGNED'}>
                               {overdue ? 'Overdue' : f.outcome ? 'Completed' : 'Pending'}
                             </StatusBadge>
@@ -245,7 +243,7 @@ export default function AgentFollowupsPage() {
 
 function NewFollowupDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const queryClient = useQueryClient()
-  const { data: candidatesData } = useQuery({
+  const { data: candidatesData, isError: candidatesError, refetch: refetchCandidates } = useQuery({
     queryKey: ['agent-candidates-for-followup'],
     queryFn: () => api.get<{ items: CandidateRow[] }>('/api/agent/candidates?pageSize=100'),
   })
@@ -266,7 +264,7 @@ function NewFollowupDialog({ open, onOpenChange }: { open: boolean; onOpenChange
       nextFollowUp: nextFollowUp ? new Date(nextFollowUp).toISOString() : null,
     }),
     onSuccess: () => {
-      toast.success('Follow-up scheduled', { description: `${contactMethod.replace(/_/g, ' ')} for ${candidates.find((c) => c.id === candidateId)?.fullName ?? ''}` })
+      toast.success('Follow-up scheduled', { description: `${formatEnumLabel(contactMethod)} for ${candidates.find((c) => c.id === candidateId)?.fullName ?? ''}` })
       queryClient.invalidateQueries({ queryKey: ['agent-follow-ups'] })
       queryClient.invalidateQueries({ queryKey: ['agent-dashboard'] })
       setCandidateId(''); setContactMethod('PHONE'); setOutcome(''); setNotes(''); setNextFollowUp('')
@@ -288,6 +286,7 @@ function NewFollowupDialog({ open, onOpenChange }: { open: boolean; onOpenChange
           <DialogDescription>Plan a contact attempt with the candidate.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
+          {candidatesError && <QueryError compact title="Could not load candidates" onRetry={() => refetchCandidates()} />}
           <div className="space-y-1.5">
             <Label>Candidate</Label>
             <Select value={candidateId} onValueChange={setCandidateId}>

@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -49,12 +50,6 @@ interface QrLinkRow {
   applicationId?: string | null
   application?: { applicationNumber: string; status: string; candidate: { fullName: string; mobile: string } } | null
   publicUrl?: string
-}
-
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  const date = new Date(d)
-  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function isExpired(expiresAt?: string | null) {
@@ -205,9 +200,9 @@ export default function QrLinksPage() {
       />
 
       <StaggerContainer className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Active Links</p><p className="text-2xl font-bold tabular-nums text-success">{links.filter((l) => !l.isRevoked && !l.isUsed && !isExpired(l.expiresAt)).length}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Active Links</p><p className="text-2xl font-bold tabular-nums text-success-text">{links.filter((l) => !l.isRevoked && !l.isUsed && !isExpired(l.expiresAt)).length}</p></CardContent></Card></StaggerItem>
         <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Used</p><p className="text-2xl font-bold tabular-nums">{links.filter((l) => l.isUsed).length}</p></CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Revoked</p><p className="text-2xl font-bold tabular-nums text-destructive">{links.filter((l) => l.isRevoked).length}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Revoked</p><p className="text-2xl font-bold tabular-nums text-destructive-text">{links.filter((l) => l.isRevoked).length}</p></CardContent></Card></StaggerItem>
         <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total Generated</p><p className="text-2xl font-bold tabular-nums">{links.length}</p></CardContent></Card></StaggerItem>
       </StaggerContainer>
 
@@ -226,7 +221,7 @@ export default function QrLinksPage() {
               </div>
             ) : isError ? (
               <div className="py-8 flex flex-col items-center text-center gap-3">
-                <AlertTriangle className="h-8 w-8 text-destructive" />
+                <AlertTriangle className="h-8 w-8 text-destructive-text" />
                 <div>
                   <p className="font-semibold text-sm">Failed to load QR links</p>
                   <p className="text-xs text-muted-foreground mt-0.5">Please check your connection and try again.</p>
@@ -319,7 +314,7 @@ export default function QrLinksPage() {
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="h-9 w-9 p-0 text-destructive"
+                                    className="h-9 w-9 p-0 text-destructive-text"
                                     aria-label={`Revoke link for token ${l.token.slice(0, 8)}`}
                                     title="Revoke"
                                     onClick={() => revokeMutation.mutate(l.id)}
@@ -387,7 +382,7 @@ export default function QrLinksPage() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-11 w-11 p-0 text-destructive border-destructive/40"
+                                className="h-11 w-11 p-0 text-destructive-text border-destructive/40"
                                 aria-label={`Revoke token ${l.token.slice(0, 8)}`}
                                 onClick={() => revokeMutation.mutate(l.id)}
                               >

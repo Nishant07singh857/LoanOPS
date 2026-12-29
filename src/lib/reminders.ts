@@ -9,7 +9,7 @@
 // tomorrow, regardless of the server's own timezone.
 
 import { buildWhatsAppMessage, WHATSAPP_TEMPLATES } from './whatsapp'
-import { formatPaiseToINR } from './money'
+import { formatPaiseToINR, formatPaiseToPlain } from './money'
 
 export const REMINDER_TIMEZONE = 'Asia/Kolkata'
 
@@ -126,7 +126,7 @@ export function formatDueDate(date: Date): string {
 
 /** Amount string as used inside the WhatsApp templates (`₹{amount}`). */
 export function templateAmount(paise: number): string {
-  return (Math.max(0, Math.trunc(paise)) / 100).toLocaleString('en-IN')
+  return formatPaiseToPlain(Math.max(0, Math.trunc(paise)))
 }
 
 function templateForStage(stage: ReminderStageCode): string {

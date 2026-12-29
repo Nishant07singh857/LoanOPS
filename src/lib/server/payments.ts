@@ -24,6 +24,7 @@ import {
 } from '@/lib/server/financial'
 import { postLedger, postReversal, ACCOUNTS } from '@/lib/server/ledger'
 import { genNumber, HttpError } from '@/lib/server/api'
+import {formatPaiseToINR, formatPaiseToPlain} from '@/lib/money'
 
 const CAPTURABLE_STATUSES = ['INITIATED', 'PENDING_VERIFICATION', 'VERIFIED'] as const
 
@@ -217,7 +218,7 @@ async function applyAllocationInTx(
         candidateId: payment.candidateId,
         type: 'PAYMENT_CONFIRMATION',
         title: 'Payment received',
-        message: `₹${Number(args.amount) / 100} received for loan ${loan.loanNumber}. Receipt ${receiptNumber}.`,
+        message: `${formatPaiseToINR(args.amount)} received for loan ${loan.loanNumber}. Receipt ${receiptNumber}.`,
         isRead: false,
         metadata: { paymentId: payment.id, loanId: loan.id, receiptNumber },
       },
@@ -701,7 +702,7 @@ export async function collectCashPayment(input: CollectCashInput) {
         where: { organizationId: input.organizationId, role: 'OWNER', isActive: true },
         select: { id: true },
       })
-      const amountRupeesStr = (Number(input.amountPaise) / 100).toLocaleString('en-IN')
+      const amountRupeesStr = formatPaiseToPlain(input.amountPaise)
       for (const owner of owners) {
         await tx.notification.create({
           data: {
@@ -727,7 +728,7 @@ export async function collectCashPayment(input: CollectCashInput) {
       'CREATE',
       'Payment',
       createdPayment.payment.id,
-      `Recorded cash collection ₹${Number(input.amountPaise) / 100} for ${loan.candidate.fullName} (${loan.loanNumber}). Payment ${paymentNumber}, receipt ${receiptNumber} (allocated immediately; pending owner verification).`,
+      `Recorded cash collection ${formatPaiseToINR(input.amountPaise)} for ${loan.candidate.fullName} (${loan.loanNumber}). Payment ${paymentNumber}, receipt ${receiptNumber} (allocated immediately; pending owner verification).`,
       { paymentId: createdPayment.payment.id, loanId: loan.id, receiptNumber },
     )
 
@@ -1005,7 +1006,7 @@ export async function reverseCashPayment(input: ReverseCashInput) {
       })
     }
 
-    const amountRupeesStr = (payment.amount / 100).toLocaleString('en-IN')
+    const amountRupeesStr = formatPaiseToPlain(payment.amount)
 
     if (payment.recordedById) {
       await tx.notification.create({

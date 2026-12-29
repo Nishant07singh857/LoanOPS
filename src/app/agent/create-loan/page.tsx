@@ -174,7 +174,7 @@ export default function CreateLoanPage() {
         <FadeIn>
           <Card className="shadow-premium border-success/50 bg-success/5">
             <CardHeader className="pb-2 text-center">
-              <CardTitle className="text-xl flex justify-center items-center gap-2 text-success">
+              <CardTitle className="text-xl flex justify-center items-center gap-2 text-success-text">
                 <CheckCircle2 className="h-6 w-6" /> Link generated
               </CardTitle>
               <CardDescription>Share this QR code or link with the borrower to proceed.</CardDescription>
@@ -238,7 +238,7 @@ export default function CreateLoanPage() {
                   </Select>
                   {candidatesError ? (
                     <div className="mt-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 flex items-center justify-between gap-2">
-                      <p className="text-xs text-destructive">Could not load candidates. The list below may be empty because the request failed — not because no candidates exist.</p>
+                      <p className="text-xs text-destructive-text">Could not load candidates. The list below may be empty because the request failed — not because no candidates exist.</p>
                       <Button type="button" size="sm" variant="outline" onClick={() => refetchCandidates()}>Retry</Button>
                     </div>
                   ) : (

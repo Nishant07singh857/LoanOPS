@@ -73,10 +73,10 @@ export default function RemindersPage() {
   const counts = data?.todayCounts ?? {}
 
   const stats = [
-    { label: 'Sent today', value: counts.SENT ?? 0, icon: <CheckCircle2 className="h-4 w-4 text-success" /> },
-    { label: 'Queued for staff today', value: counts.QUEUED ?? 0, icon: <Clock3 className="h-4 w-4 text-warning" /> },
+    { label: 'Sent today', value: counts.SENT ?? 0, icon: <CheckCircle2 className="h-4 w-4 text-success-text" /> },
+    { label: 'Queued for staff today', value: counts.QUEUED ?? 0, icon: <Clock3 className="h-4 w-4 text-warning-text" /> },
     { label: 'Skipped (active PTP) today', value: counts.SKIPPED_PTP ?? 0, icon: <Ban className="h-4 w-4 text-muted-foreground" /> },
-    { label: 'Failed today', value: counts.FAILED ?? 0, icon: <AlertTriangle className="h-4 w-4 text-destructive" /> },
+    { label: 'Failed today', value: counts.FAILED ?? 0, icon: <AlertTriangle className="h-4 w-4 text-destructive-text" /> },
   ]
 
   return (
@@ -198,7 +198,7 @@ export default function RemindersPage() {
                         <TableCell>
                           <StatusBadge variant={r.status}>{formatStatus(r.status)}</StatusBadge>
                           {r.error && (
-                            <div className="mt-1 max-w-48 truncate text-xs text-destructive" title={r.error}>
+                            <div className="mt-1 max-w-48 truncate text-xs text-destructive-text" title={r.error}>
                               {r.error}
                             </div>
                           )}

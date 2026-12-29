@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -13,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -109,11 +111,6 @@ const reasonLabel: Record<string, string> = {
   OTHER: 'Other',
 }
 
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 function fmtTime(t?: string | null) {
   if (!t) return ''
   const parsed = new Date(t)
@@ -166,7 +163,7 @@ export default function CollectionsPage() {
     queryFn: () => api.get<{ items: EscalationRow[]; total: number }>(`/api/owner/escalations?pageSize=100&page=${escPage}`),
   })
 
-  const { data: kpis, isLoading: kpisLoading } = useQuery({
+  const { data: kpis, isLoading: kpisLoading, isError: kpisError, refetch: refetchKpis } = useQuery({
     queryKey: ['owner-dashboard'],
     queryFn: () => api.get<DashboardKPIs>('/api/owner/dashboard'),
   })
@@ -278,6 +275,8 @@ export default function CollectionsPage() {
         icon={<Wallet className="h-5 w-5" />}
       />
 
+      {kpisError && <QueryError compact title="Could not load collection counters" description="Broken PTP, PTP due today and overdue-loan counters may be missing." onRetry={() => refetchKpis()} />}
+
       {/* KPI strip */}
       <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         <StaggerItem>
@@ -287,13 +286,13 @@ export default function CollectionsPage() {
           <KPICard label="Pending Cash Verify" value={String(kpis?.pendingCashVerification ?? pendingCash.length)} icon={<Clock className="h-5 w-5" />} variant="warning" />
         </StaggerItem>
         <StaggerItem>
-          <KPICard label="Broken PTP" value={kpisLoading ? '—' : String(kpis?.brokenPtp ?? 0)} icon={<XCircle className="h-5 w-5" />} variant="destructive" href="/admin/collections#ptps" />
+          <KPICard label="Broken PTP" value={kpisLoading || kpisError ? '—' : String(kpis?.brokenPtp ?? 0)} icon={<XCircle className="h-5 w-5" />} variant="destructive" href="/admin/collections#ptps" />
         </StaggerItem>
         <StaggerItem>
-          <KPICard label="PTP Due Today" value={kpisLoading ? '—' : String(kpis?.ptpDueToday ?? 0)} icon={<Clock className="h-5 w-5" />} variant="info" href="/admin/collections#ptps" />
+          <KPICard label="PTP Due Today" value={kpisLoading || kpisError ? '—' : String(kpis?.ptpDueToday ?? 0)} icon={<Clock className="h-5 w-5" />} variant="info" href="/admin/collections#ptps" />
         </StaggerItem>
         <StaggerItem>
-          <KPICard label="Overdue Loans" value={kpisLoading ? '—' : String(kpis?.overdueLoans ?? 0)} icon={<AlertTriangle className="h-5 w-5" />} variant="destructive" href="/admin/loans?status=OVERDUE" />
+          <KPICard label="Overdue Loans" value={kpisLoading || kpisError ? '—' : String(kpis?.overdueLoans ?? 0)} icon={<AlertTriangle className="h-5 w-5" />} variant="destructive" href="/admin/loans?status=OVERDUE" />
         </StaggerItem>
       </StaggerContainer>
 
@@ -313,7 +312,7 @@ export default function CollectionsPage() {
             ) : ptpError ? (
               <div className="py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold text-destructive">Failed to load PTPs</p>
+                  <p className="text-sm font-semibold text-destructive-text">Failed to load PTPs</p>
                   <p className="text-xs text-muted-foreground mt-0.5">Could not fetch promise-to-pay records. Please try again.</p>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => refetchPtps()} className="min-h-[44px] sm:min-h-8">
@@ -364,15 +363,15 @@ export default function CollectionsPage() {
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Users className="h-4 w-4 text-warning" /> Agent Unverified Cash in Hand
+                  <Users className="h-4 w-4 text-warning-text" /> Agent Unverified Cash in Hand
                 </CardTitle>
                 <CardDescription>
                   Physical cash collected by field agents awaiting Owner verification and deposit confirmation.
                 </CardDescription>
               </div>
               <div className="rounded-xl bg-warning/15 border border-warning/30 px-3 py-1.5 text-right">
-                <p className="text-[10px] uppercase tracking-wider text-warning font-semibold">Total Unverified Cash</p>
-                <p className="text-base font-bold tabular-nums text-warning">{formatPaiseToINR(totalAgentUnverifiedPaise)}</p>
+                <p className="text-[10px] uppercase tracking-wider text-warning-text font-semibold">Total Unverified Cash</p>
+                <p className="text-base font-bold tabular-nums text-warning-text">{formatPaiseToINR(totalAgentUnverifiedPaise)}</p>
               </div>
             </div>
           </CardHeader>
@@ -383,7 +382,7 @@ export default function CollectionsPage() {
               </div>
             ) : agentCashInHandList.length === 0 ? (
               <div className="rounded-xl border border-border bg-muted/20 p-4 flex items-center gap-3 text-sm text-muted-foreground">
-                <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" />
+                <CheckCircle2 className="h-5 w-5 text-success-text flex-shrink-0" />
                 <span>All agent cash collections have been verified and deposited. Zero unverified cash in hand.</span>
               </div>
             ) : (
@@ -401,7 +400,7 @@ export default function CollectionsPage() {
                     </div>
                     <div className="text-right flex-shrink-0">
                       <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Cash in Hand</p>
-                      <p className="text-base font-bold tabular-nums text-warning">
+                      <p className="text-base font-bold tabular-nums text-warning-text">
                         {formatPaiseToINR(agent.totalAmountPaise)}
                       </p>
                     </div>
@@ -431,8 +430,8 @@ export default function CollectionsPage() {
               </div>
             ) : cashError ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center space-y-3" role="alert">
-                <AlertTriangle className="h-6 w-6 text-destructive mx-auto" />
-                <p className="text-sm font-medium text-destructive">Failed to load cash collections</p>
+                <AlertTriangle className="h-6 w-6 text-destructive-text mx-auto" />
+                <p className="text-sm font-medium text-destructive-text">Failed to load cash collections</p>
                 <Button variant="outline" size="sm" className="h-11 px-4" onClick={() => refetchCash()}>Retry</Button>
               </div>
             ) : cashCollections.length === 0 ? (
@@ -479,7 +478,7 @@ export default function CollectionsPage() {
                                       aria-label={`Reject or dispute cash collection for ${c.candidate.fullName}`}
                                       disabled={rejectMutation.isPending}
                                       onClick={() => { setRejectTarget(c); setReason('') }}
-                                      className="h-8 px-2.5 text-xs text-destructive border-destructive/40 hover:bg-destructive/10"
+                                      className="h-8 px-2.5 text-xs text-destructive-text border-destructive/40 hover:bg-destructive/10"
                                     >
                                       <XCircle className="h-3.5 w-3.5" /> Reject
                                     </Button>
@@ -553,7 +552,7 @@ export default function CollectionsPage() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="flex-1 h-10 text-destructive border-destructive/40 hover:bg-destructive/10"
+                                className="flex-1 h-10 text-destructive-text border-destructive/40 hover:bg-destructive/10"
                                 disabled={rejectMutation.isPending}
                                 onClick={() => { setRejectTarget(c); setReason('') }}
                               >
@@ -618,8 +617,8 @@ export default function CollectionsPage() {
               </div>
             ) : escError ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center space-y-3" role="alert">
-                <AlertTriangle className="h-6 w-6 text-destructive mx-auto" />
-                <p className="text-sm font-medium text-destructive">Failed to load escalations</p>
+                <AlertTriangle className="h-6 w-6 text-destructive-text mx-auto" />
+                <p className="text-sm font-medium text-destructive-text">Failed to load escalations</p>
                 <Button variant="outline" size="sm" className="h-11 px-4" onClick={() => refetchEsc()}>Retry</Button>
               </div>
             ) : escalations.length === 0 ? (
@@ -707,7 +706,7 @@ export default function CollectionsPage() {
         <DialogContent className="max-w-[95vw] sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-success" /> Confirm Cash Deposited
+              <ShieldCheck className="h-5 w-5 text-success-text" /> Confirm Cash Deposited
             </DialogTitle>
             <DialogDescription>
               Verify that the field agent has physically handed over or deposited this cash collection.
@@ -733,7 +732,7 @@ export default function CollectionsPage() {
               </div>
               <div className="flex justify-between pt-2 border-t border-border font-semibold text-base">
                 <span>Cash Amount</span>
-                <span className="tabular-nums text-success">{formatPaiseToINR(Number(verifyTarget.amount))}</span>
+                <span className="tabular-nums text-success-text">{formatPaiseToINR(Number(verifyTarget.amount))}</span>
               </div>
             </div>
           )}
@@ -802,7 +801,7 @@ export default function CollectionsPage() {
               )}
               {viewCollection.rejectionReason && (
                 <div className="pt-2 border-t border-border">
-                  <p className="text-xs text-destructive font-medium">Rejection Reason</p>
+                  <p className="text-xs text-destructive-text font-medium">Rejection Reason</p>
                   <p className="text-xs mt-0.5">{viewCollection.rejectionReason}</p>
                 </div>
               )}

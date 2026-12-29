@@ -42,7 +42,7 @@ export default function NotFound() {
               <Button asChild variant="outline" className="w-full sm:w-auto h-11 min-h-[44px] rounded-xl text-base">
                 <Link href="/login">
                   <ArrowLeft className="mr-2 h-4 w-4" />
-                  Sign In
+                  Log in
                 </Link>
               </Button>
             </div>

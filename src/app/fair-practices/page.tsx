@@ -10,6 +10,20 @@ import { LegalFooter } from '@/components/legal/legal-footer'
 export const metadata = {
   title: { absolute: `Fair Practices Code & Collection Conduct | ${COMPLIANCE_CONFIG.companyName}` },
   description: 'RBI Fair Practices Code and Field Agent Collection Code of Conduct.',
+  alternates: { canonical: '/fair-practices' },
+  openGraph: {
+    title: `Fair Practices Code & Collection Conduct | ${COMPLIANCE_CONFIG.companyName}`,
+    description: 'RBI Fair Practices Code and Field Agent Collection Code of Conduct.',
+    url: '/fair-practices',
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'LoanOps',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `Fair Practices Code & Collection Conduct | ${COMPLIANCE_CONFIG.companyName}`,
+    description: 'RBI Fair Practices Code and Field Agent Collection Code of Conduct.',
+  },
 }
 
 export default function FairPracticesPage() {
@@ -114,7 +128,7 @@ export default function FairPracticesPage() {
         <Card className="rounded-2xl shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center gap-2">
-              <Ban className="h-5 w-5 text-destructive" />
+              <Ban className="h-5 w-5 text-destructive-text" />
               3. Strictly Prohibited Collection Practices
             </CardTitle>
           </CardHeader>

@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -116,12 +117,6 @@ interface CandidateDetail {
   createdAt: string
 }
 
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  const date = new Date(d)
-  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 export default function CandidateDetailPage() {
   const params = useParams<{ id: string }>()
   const router = useRouter()
@@ -187,7 +182,7 @@ export default function CandidateDetailPage() {
         <Card className="border-destructive/40 bg-destructive/5 shadow-premium">
           <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-destructive">Failed to load candidate details</p>
+              <p className="text-sm font-semibold text-destructive-text">Failed to load candidate details</p>
               <p className="text-xs text-muted-foreground mt-0.5">The candidate could not be found or there was a network error.</p>
             </div>
             <Button variant="outline" size="sm" onClick={() => refetch()} className="min-h-[44px] sm:min-h-8">

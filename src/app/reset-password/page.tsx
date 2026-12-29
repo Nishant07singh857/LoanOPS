@@ -62,7 +62,7 @@ function ResetPasswordInner() {
           <CardContent className="p-6 sm:p-8">
             {!token ? (
               <div className="text-center space-y-3">
-                <AlertCircle className="h-10 w-10 text-destructive mx-auto" />
+                <AlertCircle className="h-10 w-10 text-destructive-text mx-auto" />
                 <h1 className="text-xl font-bold">Invalid reset link</h1>
                 <p className="text-sm text-muted-foreground">This page needs a reset token. Request a fresh link from the forgot-password page.</p>
                 <Button asChild className="w-full mt-2">
@@ -71,7 +71,7 @@ function ResetPasswordInner() {
               </div>
             ) : done ? (
               <div className="text-center space-y-3">
-                <CheckCircle2 className="h-10 w-10 text-success mx-auto" />
+                <CheckCircle2 className="h-10 w-10 text-success-text mx-auto" />
                 <h1 className="text-xl font-bold">Password reset</h1>
                 <p className="text-sm text-muted-foreground">Your password has been reset and all active sessions have been signed out. Sign in with your new password.</p>
                 <Button className="w-full mt-2" onClick={() => router.push('/login')}>
@@ -84,7 +84,7 @@ function ResetPasswordInner() {
                 <p className="text-sm text-muted-foreground mt-1.5">At least 10 characters, with uppercase, lowercase and a digit.</p>
                 <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
                   <div className="space-y-1.5">
-                    <Label htmlFor="newPassword">New Password</Label>
+                    <Label htmlFor="newPassword">New Password <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                     <div className="relative">
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                       <Input
@@ -109,7 +109,7 @@ function ResetPasswordInner() {
                     </div>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                    <Label htmlFor="confirmPassword">Confirm New Password <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                     <div className="relative">
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                       <Input
@@ -126,7 +126,7 @@ function ResetPasswordInner() {
                     </div>
                   </div>
                   {error && (
-                    <div role="alert" className="rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm px-3 py-2">
+                    <div role="alert" className="rounded-xl bg-destructive/10 border border-destructive/20 text-destructive-text text-sm px-3 py-2">
                       {error}
                     </div>
                   )}

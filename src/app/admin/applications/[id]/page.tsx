@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -82,12 +83,6 @@ interface ApplicationDetail {
   createdAt: string
   loan?: { id: string; loanNumber: string; status: string } | null
   qrLink?: { id: string; token: string; isRevoked: boolean; expiresAt: string | null } | null
-}
-
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  const date = new Date(d)
-  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function maskAadhaar(val?: string | null) {
@@ -244,7 +239,7 @@ export default function ApplicationDetailPage() {
         <Card className="border-destructive/40 bg-destructive/5 shadow-premium">
           <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-destructive">Failed to load application details</p>
+              <p className="text-sm font-semibold text-destructive-text">Failed to load application details</p>
               <p className="text-xs text-muted-foreground mt-0.5">The application could not be found or there was a network error.</p>
             </div>
             <Button variant="outline" size="sm" onClick={() => refetch()} className="min-h-[44px] sm:min-h-8">
@@ -280,7 +275,7 @@ export default function ApplicationDetailPage() {
               <Button variant="outline" size="sm" onClick={() => setAction('REQUEST_INFO')} className="min-h-[44px] sm:min-h-8">
                 <Info className="h-4 w-4" /> Request Info
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setAction('REJECT')} className="text-destructive border-destructive/40 hover:bg-destructive/10 min-h-[44px] sm:min-h-8">
+              <Button variant="outline" size="sm" onClick={() => setAction('REJECT')} className="text-destructive-text border-destructive/40 hover:bg-destructive/10 min-h-[44px] sm:min-h-8">
                 <XCircle className="h-4 w-4" /> Reject
               </Button>
               <Button size="sm" onClick={() => setAction('APPROVE')} className="min-h-[44px] sm:min-h-8">
@@ -316,17 +311,17 @@ export default function ApplicationDetailPage() {
             </div>
             {app.status === 'INFORMATION_REQUESTED' && app.infoRequested && (
               <div className="mt-3 rounded-lg bg-warning/10 border border-warning/30 p-3 text-xs">
-                <span className="font-semibold text-warning">Info requested: </span><span>{app.infoRequested}</span>
+                <span className="font-semibold text-warning-text">Info requested: </span><span>{app.infoRequested}</span>
               </div>
             )}
             {app.status === 'REJECTED' && app.rejectionReason && (
               <div className="mt-3 rounded-lg bg-destructive/10 border border-destructive/30 p-3 text-xs">
-                <span className="font-semibold text-destructive">Rejected: </span><span>{app.rejectionReason}</span>
+                <span className="font-semibold text-destructive-text">Rejected: </span><span>{app.rejectionReason}</span>
               </div>
             )}
             {app.status === 'APPROVED' && app.loan && (
               <div className="mt-3 rounded-lg bg-success/10 border border-success/30 p-3 text-xs">
-                <span className="font-semibold text-success">Approved: </span>
+                <span className="font-semibold text-success-text">Approved: </span>
                 <span>Loan {app.loan.loanNumber} created. <Link href={`/admin/loans/${app.loan.id}`} className="text-primary underline">View loan →</Link></span>
               </div>
             )}
@@ -543,7 +538,7 @@ export default function ApplicationDetailPage() {
                   )}
                   {app.agreementAcceptedAt && (
                     <li className="flex items-start gap-3">
-                      <div className="relative z-10 h-6 w-6 rounded-full bg-success/10 text-success flex items-center justify-center flex-shrink-0 ring-4 ring-background">
+                      <div className="relative z-10 h-6 w-6 rounded-full bg-success/10 text-success-text flex items-center justify-center flex-shrink-0 ring-4 ring-background">
                         <History className="h-3 w-3" />
                       </div>
                       <div className="flex-1">
@@ -558,7 +553,7 @@ export default function ApplicationDetailPage() {
                   )}
                   {app.reviewedAt && (
                     <li className="flex items-start gap-3">
-                      <div className="relative z-10 h-6 w-6 rounded-full bg-success/10 text-success flex items-center justify-center flex-shrink-0 ring-4 ring-background">
+                      <div className="relative z-10 h-6 w-6 rounded-full bg-success/10 text-success-text flex items-center justify-center flex-shrink-0 ring-4 ring-background">
                         <History className="h-3 w-3" />
                       </div>
                       <div className="flex-1">
@@ -573,7 +568,7 @@ export default function ApplicationDetailPage() {
                   )}
                   {app.status === 'APPROVED' && (
                     <li className="flex items-start gap-3">
-                      <div className="relative z-10 h-6 w-6 rounded-full bg-success/10 text-success flex items-center justify-center flex-shrink-0 ring-4 ring-background">
+                      <div className="relative z-10 h-6 w-6 rounded-full bg-success/10 text-success-text flex items-center justify-center flex-shrink-0 ring-4 ring-background">
                         <CheckCircle2 className="h-3 w-3" />
                       </div>
                       <div className="flex-1">
@@ -586,7 +581,7 @@ export default function ApplicationDetailPage() {
                   )}
                   {app.status === 'REJECTED' && (
                     <li className="flex items-start gap-3">
-                      <div className="relative z-10 h-6 w-6 rounded-full bg-destructive/10 text-destructive flex items-center justify-center flex-shrink-0 ring-4 ring-background">
+                      <div className="relative z-10 h-6 w-6 rounded-full bg-destructive/10 text-destructive-text flex items-center justify-center flex-shrink-0 ring-4 ring-background">
                         <XCircle className="h-3 w-3" />
                       </div>
                       <div className="flex-1">
@@ -633,7 +628,7 @@ export default function ApplicationDetailPage() {
                 }
               />
               {(action === 'REJECT' || action === 'REQUEST_INFO') && reason.trim().length > 0 && reason.trim().length < 3 && (
-                <p className="text-xs text-destructive mt-1">Please enter at least 3 characters.</p>
+                <p className="text-xs text-destructive-text mt-1">Please enter at least 3 characters.</p>
               )}
             </div>
           </div>

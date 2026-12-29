@@ -10,6 +10,20 @@ import { LegalFooter } from '@/components/legal/legal-footer'
 export const metadata = {
   title: { absolute: `Grievance Redressal Mechanism | ${COMPLIANCE_CONFIG.companyName}` },
   description: 'Multi-tier Grievance Redressal Mechanism, Nodal Officer Contact, and RBI Ombudsman Escalation.',
+  alternates: { canonical: '/grievance' },
+  openGraph: {
+    title: `Grievance Redressal Mechanism | ${COMPLIANCE_CONFIG.companyName}`,
+    description: 'Multi-tier Grievance Redressal Mechanism, Nodal Officer Contact, and RBI Ombudsman Escalation.',
+    url: '/grievance',
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'LoanOps',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `Grievance Redressal Mechanism | ${COMPLIANCE_CONFIG.companyName}`,
+    description: 'Multi-tier Grievance Redressal Mechanism, Nodal Officer Contact, and RBI Ombudsman Escalation.',
+  },
 }
 
 export default function GrievancePage() {

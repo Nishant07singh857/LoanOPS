@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -14,8 +15,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
-import { StatusBadge } from '@/components/ui/status-badge'
+import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
@@ -76,11 +78,6 @@ interface NotificationRow {
   createdAt: string
 }
 
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 export default function CandidateHomePage() {
   const { user } = useSession()
   const candidateName = user?.name || 'Candidate'
@@ -91,13 +88,13 @@ export default function CandidateHomePage() {
   })
 
   // Loan data — gracefully handle no loan case
-  const { data: loan, isLoading: loanLoading } = useQuery({
+  const { data: loan, isLoading: loanLoading, isError: loanError, refetch: refetchLoan } = useQuery({
     queryKey: ['candidate-loan'],
     queryFn: () => api.get<CandidateLoan>('/api/candidate/loan'),
     retry: false,
   })
 
-  const { data: notifData, isLoading: notifLoading } = useQuery({
+  const { data: notifData, isLoading: notifLoading, isError: notifError, refetch: refetchNotifs } = useQuery({
     queryKey: ['candidate-notifications'],
     queryFn: () => api.get<{ items: NotificationRow[]; total: number; unreadCount: number }>('/api/candidate/notifications?pageSize=10'),
   })
@@ -136,7 +133,7 @@ export default function CandidateHomePage() {
           <CardContent className="p-4 sm:p-6">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div className="flex items-start gap-3.5">
-                <div className="h-12 w-12 rounded-2xl bg-success/15 text-success flex items-center justify-center flex-shrink-0">
+                <div className="h-12 w-12 rounded-2xl bg-success/15 text-success-text flex items-center justify-center flex-shrink-0">
                   <Wallet className="h-6 w-6" />
                 </div>
                 <div>
@@ -149,8 +146,10 @@ export default function CandidateHomePage() {
                   <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                     {loanLoading ? (
                       <>Loading your loan details…</>
+                    ) : loanError ? (
+                      <>We could not load your loan details. Please retry below.</>
                     ) : loan?.loanNumber ? (
-                      <>Your loan is <span className="font-semibold text-success">on track</span>. {paidCount} of {installmentsTotal} installments paid.</>
+                      <>Your loan is <span className="font-semibold text-success-text">on track</span>. {paidCount} of {installmentsTotal} installments paid.</>
                     ) : loan?.draftApplication ? (
                       <>Complete your loan application below. Your lender will review it and confirm the next steps.</>
                     ) : (
@@ -176,6 +175,8 @@ export default function CandidateHomePage() {
         <Card className="shadow-premium"><CardContent className="p-4 space-y-3">
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
         </CardContent></Card>
+      ) : loanError ? (
+        <Card className="shadow-premium"><CardContent><QueryError title="Could not load your loan" onRetry={() => refetchLoan()} /></CardContent></Card>
       ) : !loan?.loanNumber && loan?.draftApplication ? (
         loan.draftApplication.status === 'DRAFT' || loan.draftApplication.status === 'INFORMATION_REQUESTED' ? (
           <DraftApplicationFlow
@@ -189,7 +190,7 @@ export default function CandidateHomePage() {
             <Card className="shadow-premium border-blue-400 bg-blue-500/5">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2 text-blue-700 dark:text-blue-300">
-                  <FileText className="h-5 w-5" /> Application {loan.draftApplication.status.replace(/_/g, ' ')}
+                  <FileText className="h-5 w-5" /> Application {formatStatus(loan.draftApplication.status)}
                 </CardTitle>
                 <CardDescription>Your application is currently being processed by the lending team. You will be notified once a decision is made.</CardDescription>
               </CardHeader>
@@ -229,7 +230,7 @@ export default function CandidateHomePage() {
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2.5">
-                      <div className="h-9 w-9 rounded-xl bg-success/15 text-success flex items-center justify-center">
+                      <div className="h-9 w-9 rounded-xl bg-success/15 text-success-text flex items-center justify-center">
                         <Wallet className="h-5 w-5" />
                       </div>
                       <div>
@@ -281,7 +282,7 @@ export default function CandidateHomePage() {
             <FadeIn delay={0.05}>
               <Card className="shadow-premium h-full border-warning/20 bg-warning/10">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2 text-warning">
+                  <CardTitle className="text-sm flex items-center gap-2 text-warning-text">
                     <Clock className="h-4 w-4" /> Next Payment Due
                   </CardTitle>
                 </CardHeader>
@@ -294,7 +295,7 @@ export default function CandidateHomePage() {
                   </div>
                   <div className="rounded-xl bg-warning/10 p-3 text-center">
                     <p className="text-xs text-muted-foreground">Time remaining</p>
-                    <p className="text-2xl font-bold text-warning mt-0.5">
+                    <p className="text-2xl font-bold text-warning-text mt-0.5">
                       {daysLeft} <span className="text-base font-medium">days</span>
                     </p>
                   </div>
@@ -323,10 +324,10 @@ export default function CandidateHomePage() {
               <CardContent>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {[
-                    { label: 'Cash Payments', icon: <CreditCard className="h-5 w-5" />, tint: 'bg-success/15 text-success', href: '/portal/payments' },
+                    { label: 'Cash Payments', icon: <CreditCard className="h-5 w-5" />, tint: 'bg-success/15 text-success-text', href: '/portal/payments' },
                     { label: 'View Schedule', icon: <CalendarClock className="h-5 w-5" />, tint: 'bg-primary/10 text-primary', href: '/portal/schedule' },
-                    { label: 'Download Receipt', icon: <FileText className="h-5 w-5" />, tint: 'bg-info/15 text-info', href: '/portal/receipts' },
-                    { label: 'WhatsApp Support', icon: <MessageCircle className="h-5 w-5" />, tint: 'bg-warning/15 text-warning', onClick: onWhatsAppAgent },
+                    { label: 'Download Receipt', icon: <FileText className="h-5 w-5" />, tint: 'bg-info/15 text-info-text', href: '/portal/receipts' },
+                    { label: 'WhatsApp Support', icon: <MessageCircle className="h-5 w-5" />, tint: 'bg-warning/15 text-warning-text', onClick: onWhatsAppAgent },
                   ].map((q) => {
                     const inner = (
                       <>
@@ -371,12 +372,12 @@ export default function CandidateHomePage() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-xl bg-info/15 text-info flex items-center justify-center">
+                  <div className="h-9 w-9 rounded-xl bg-info/15 text-info-text flex items-center justify-center">
                     <Bell className="h-5 w-5" />
                   </div>
                   <div>
                     <CardTitle className="text-base">Recent Notifications</CardTitle>
-                    <CardDescription className="text-xs">{notifLoading ? 'Loading…' : `${notifications.length} updates`}</CardDescription>
+                    <CardDescription className="text-xs">{notifLoading ? 'Loading…' : notifError ? 'Could not load' : `${notifications.length} updates`}</CardDescription>
                   </div>
                 </div>
                 <Button asChild variant="ghost" size="sm">
@@ -389,6 +390,8 @@ export default function CandidateHomePage() {
                 <div className="space-y-2.5" role="status" aria-label="Loading notifications">
                   {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
                 </div>
+              ) : notifError ? (
+                <QueryError title="Could not load notifications" onRetry={() => refetchNotifs()} />
               ) : notifications.length === 0 ? (
                 <EmptyState icon={<Bell className="h-6 w-6" />} title="No notifications" description="You'll see updates here." />
               ) : (
@@ -403,7 +406,7 @@ export default function CandidateHomePage() {
                         )}
                       >
                         <div className="flex items-start gap-3">
-                          <div className={cn('h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0', n.isRead ? 'bg-muted text-muted-foreground' : 'bg-success/15 text-success')}>
+                          <div className={cn('h-8 w-8 rounded-lg flex items-center justify-center flex-shrink-0', n.isRead ? 'bg-muted text-muted-foreground' : 'bg-success/15 text-success-text')}>
                             {n.type === 'PAYMENT_REMINDER' ? <Clock className="h-4 w-4" /> : n.type === 'PAYMENT_CONFIRMATION' ? <CheckCircle2 className="h-4 w-4" /> : <IndianRupee className="h-4 w-4" />}
                           </div>
                           <div className="min-w-0 flex-1">
@@ -427,7 +430,7 @@ export default function CandidateHomePage() {
         <FadeIn delay={0.05}>
           <Card className="shadow-premium h-full border-info/15">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2"><MessageCircle className="h-4 w-4 text-info" /> Need Help?</CardTitle>
+              <CardTitle className="text-base flex items-center gap-2"><MessageCircle className="h-4 w-4 text-info-text" /> Need Help?</CardTitle>
               <CardDescription className="text-xs">Reach out — we're here for you</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -436,7 +439,7 @@ export default function CandidateHomePage() {
                   <p className="text-xs text-muted-foreground mb-1">Your Agent</p>
                   <p className="text-sm font-semibold">{loan.assignedAgent.name ?? 'Assigned Agent'}</p>
                   <p className="text-[11px] text-muted-foreground font-mono">{loan.assignedAgent.phone}</p>
-                  <Button size="sm" variant="outline" className="w-full mt-3 text-info border-info/40 hover:bg-info/10" onClick={onWhatsAppAgent}>
+                  <Button size="sm" variant="outline" className="w-full mt-3 text-info-text border-info/40 hover:bg-info/10" onClick={onWhatsAppAgent}>
                     <MessageCircle className="h-3.5 w-3.5" /> WhatsApp Agent
                   </Button>
                 </div>
@@ -451,7 +454,7 @@ export default function CandidateHomePage() {
                 <p className="text-xs text-muted-foreground mb-1">Lender Support</p>
                 <p className="text-sm font-semibold">Support Team</p>
                 <p className="text-[11px] text-muted-foreground">For escalations, raise a ticket — the lender team responds in Support.</p>
-                <Button asChild size="sm" variant="outline" className="w-full mt-3 text-success border-success/40 hover:bg-success/10">
+                <Button asChild size="sm" variant="outline" className="w-full mt-3 text-success-text border-success/40 hover:bg-success/10">
                   <Link href="/portal/support">
                     <LifeBuoy className="h-3.5 w-3.5" /> Open Support
                   </Link>
@@ -469,7 +472,7 @@ export default function CandidateHomePage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
               {TRUST.map((t) => (
                 <div key={t.label} className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-xl bg-success/10 text-success flex items-center justify-center flex-shrink-0">
+                  <div className="h-9 w-9 rounded-xl bg-success/10 text-success-text flex items-center justify-center flex-shrink-0">
                     {t.icon}
                   </div>
                   <p className="text-xs sm:text-sm font-medium">{t.label}</p>
@@ -693,7 +696,7 @@ function DraftApplicationFlow({
                     step === s.num
                       ? 'bg-primary/10 text-primary font-semibold'
                       : step > s.num
-                        ? 'text-success hover:bg-success/10'
+                        ? 'text-success-text hover:bg-success/10'
                         : 'text-muted-foreground'
                   )}
                 >
@@ -772,9 +775,9 @@ function DraftApplicationFlow({
             <div className="space-y-5">
               {hasKyc && (
                 <div className="rounded-xl border border-success/30 bg-success/10 p-3.5 flex items-start gap-2.5">
-                  <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0 mt-0.5" />
+                  <CheckCircle2 className="h-5 w-5 text-success-text flex-shrink-0 mt-0.5" />
                   <div className="text-xs">
-                    <p className="font-semibold text-success">KYC Documents on File</p>
+                    <p className="font-semibold text-success-text">KYC Documents on File</p>
                     <p className="text-muted-foreground mt-0.5">
                       Your Aadhaar and PAN documents are already uploaded. You may proceed directly to Step 3 or update your details below.
                     </p>
@@ -821,7 +824,7 @@ function DraftApplicationFlow({
                     </p>
                   )}
                   {errors.aadhaarNumber && (
-                    <p className="text-xs text-destructive flex items-center gap-1" role="alert">
+                    <p className="text-xs text-destructive-text flex items-center gap-1" role="alert">
                       <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" /> {errors.aadhaarNumber}
                     </p>
                   )}
@@ -849,7 +852,7 @@ function DraftApplicationFlow({
                     </p>
                   )}
                   {errors.panNumber && (
-                    <p className="text-xs text-destructive flex items-center gap-1" role="alert">
+                    <p className="text-xs text-destructive-text flex items-center gap-1" role="alert">
                       <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" /> {errors.panNumber}
                     </p>
                   )}
@@ -862,7 +865,7 @@ function DraftApplicationFlow({
                       <Upload className="h-4 w-4 text-primary flex-shrink-0" />
                       <span className="truncate">{aadhaarFileName || (hasKyc ? 'Uploaded (click to replace)' : 'Upload Aadhaar front/back')}</span>
                     </span>
-                    {aadhaarFileName && <CheckCircle2 className="h-4 w-4 text-success flex-shrink-0" />}
+                    {aadhaarFileName && <CheckCircle2 className="h-4 w-4 text-success-text flex-shrink-0" />}
                     <input
                       type="file"
                       accept="image/*,application/pdf"
@@ -871,7 +874,7 @@ function DraftApplicationFlow({
                     />
                   </label>
                   {errors.aadhaarDoc && (
-                    <p className="text-xs text-destructive flex items-center gap-1" role="alert">
+                    <p className="text-xs text-destructive-text flex items-center gap-1" role="alert">
                       <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" /> {errors.aadhaarDoc}
                     </p>
                   )}
@@ -884,7 +887,7 @@ function DraftApplicationFlow({
                       <Upload className="h-4 w-4 text-primary flex-shrink-0" />
                       <span className="truncate">{panFileName || (hasKyc ? 'Uploaded (click to replace)' : 'Upload PAN card')}</span>
                     </span>
-                    {panFileName && <CheckCircle2 className="h-4 w-4 text-success flex-shrink-0" />}
+                    {panFileName && <CheckCircle2 className="h-4 w-4 text-success-text flex-shrink-0" />}
                     <input
                       type="file"
                       accept="image/*,application/pdf"
@@ -893,7 +896,7 @@ function DraftApplicationFlow({
                     />
                   </label>
                   {errors.panDoc && (
-                    <p className="text-xs text-destructive flex items-center gap-1" role="alert">
+                    <p className="text-xs text-destructive-text flex items-center gap-1" role="alert">
                       <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" /> {errors.panDoc}
                     </p>
                   )}
@@ -932,7 +935,7 @@ function DraftApplicationFlow({
                       </p>
                     )}
                     {errors.bankAccount && (
-                      <p className="text-xs text-destructive flex items-center gap-1" role="alert">
+                      <p className="text-xs text-destructive-text flex items-center gap-1" role="alert">
                         <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" /> {errors.bankAccount}
                       </p>
                     )}
@@ -951,7 +954,7 @@ function DraftApplicationFlow({
                       className="uppercase font-mono"
                     />
                     {errors.bankIfsc && (
-                      <p className="text-xs text-destructive flex items-center gap-1" role="alert">
+                      <p className="text-xs text-destructive-text flex items-center gap-1" role="alert">
                         <AlertCircle className="h-3.5 w-3.5 flex-shrink-0" /> {errors.bankIfsc}
                       </p>
                     )}
@@ -991,7 +994,7 @@ function DraftApplicationFlow({
               <div className="rounded-xl border border-border bg-background p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <p className="text-sm font-semibold flex items-center gap-1.5">
-                    <ShieldCheck className="h-4 w-4 text-success" />
+                    <ShieldCheck className="h-4 w-4 text-success-text" />
                     {agreement?.name ?? 'Standard Personal Loan Agreement'}
                   </p>
                   <span className="text-xs text-muted-foreground font-mono">
@@ -1023,7 +1026,7 @@ function DraftApplicationFlow({
               </label>
 
               {errors.agreement && (
-                <p className="text-xs text-destructive flex items-center gap-1.5" role="alert">
+                <p className="text-xs text-destructive-text flex items-center gap-1.5" role="alert">
                   <AlertCircle className="h-4 w-4 flex-shrink-0" /> {errors.agreement}
                 </p>
               )}
@@ -1095,7 +1098,7 @@ function DraftApplicationFlow({
                 </label>
 
                 {errors.consents && (
-                  <p className="text-xs text-destructive flex items-center gap-1.5" role="alert">
+                  <p className="text-xs text-destructive-text flex items-center gap-1.5" role="alert">
                     <AlertCircle className="h-4 w-4 flex-shrink-0" /> {errors.consents}
                   </p>
                 )}

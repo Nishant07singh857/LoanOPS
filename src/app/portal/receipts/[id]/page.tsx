@@ -1,6 +1,8 @@
 'use client'
 
 import * as React from 'react'
+import { formatEnumLabel } from '@/lib/status'
+import { formatDateTimeIN as fmtDateTime } from '@/lib/format-date'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -63,15 +65,6 @@ interface ReceiptDetail {
     totalCollected: string
     status: string
   }
-}
-
-function fmtDateTime(d?: string | null) {
-  if (!d) return '—'
-  const date = new Date(d)
-  if (Number.isNaN(date.getTime())) return String(d)
-  const dStr = date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-  const tStr = date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
-  return `${dStr} · ${tStr}`
 }
 
 export default function PrintableReceiptPage() {
@@ -250,11 +243,11 @@ export default function PrintableReceiptPage() {
                   <p className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
                     Total Amount Paid (INR)
                   </p>
-                  <p className="text-3xl sm:text-4xl font-extrabold tabular-nums text-success mt-1">
+                  <p className="text-3xl sm:text-4xl font-extrabold tabular-nums text-success-text mt-1">
                     {formatPaiseToINR(amountPaise)}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1 inline-flex items-center gap-1.5">
-                    <Banknote className="h-3.5 w-3.5" /> Payment Method: {r.method.replace(/_/g, ' ')}
+                    <Banknote className="h-3.5 w-3.5" /> Payment Method: {formatEnumLabel(r.method)}
                   </p>
                 </div>
                 <div className="sm:text-right space-y-1 text-xs">
@@ -369,7 +362,7 @@ export default function PrintableReceiptPage() {
                       <TableRow className="bg-success/5 font-bold">
                         <TableCell className="pl-4">Total Amount Paid</TableCell>
                         <TableCell className="text-xs text-muted-foreground">Total cash received for this receipt</TableCell>
-                        <TableCell className="text-right pr-4 tabular-nums text-success text-base">
+                        <TableCell className="text-right pr-4 tabular-nums text-success-text text-base">
                           {formatPaiseToINR(amountPaise)}
                         </TableCell>
                       </TableRow>

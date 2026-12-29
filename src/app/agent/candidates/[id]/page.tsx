@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -33,7 +34,7 @@ import {
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
 import { generateCashIdempotencyKey, postCashCollectionWithIdempotency } from '@/lib/idempotency'
-import { formatPaiseToINR, formatPaiseToINRShort, pluralize } from '@/lib/money'
+import {formatPaiseToINR, formatPaiseToINRShort, pluralize, formatPaiseToPlain} from '@/lib/money'
 import { openWhatsApp, buildWhatsAppMessage, WHATSAPP_TEMPLATES } from '@/lib/whatsapp'
 import { useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
@@ -143,11 +144,6 @@ interface CandidateDetail {
 
 const initials = (n: string) => n.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()
 
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 const reasonLabel: Record<string, string> = {
   REPEATED_MISSED_PAYMENT: 'Repeated Missed Payment',
   BROKEN_PTP: 'Broken PTP',
@@ -225,7 +221,7 @@ export default function AgentCandidateDetailPage() {
     const msg = buildWhatsAppMessage(WHATSAPP_TEMPLATES.PAYMENT_REMINDER, {
       candidateName: c.fullName,
       loanNumber: loan?.loanNumber ?? '',
-      amount: loan ? (totalOutstandingPaise / 100).toLocaleString('en-IN') : '0',
+      amount: loan ? formatPaiseToPlain(totalOutstandingPaise) : '0',
       dueDate: loan ? fmtDate(nextInstallmentRow?.dueDate ?? loan.firstDueDate) : '',
       orgName: user?.organizationName,
     })
@@ -251,7 +247,7 @@ export default function AgentCandidateDetailPage() {
         <Card className="border-destructive/40 bg-destructive/5 shadow-premium">
           <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-destructive">Failed to load candidate details</p>
+              <p className="text-sm font-semibold text-destructive-text">Failed to load candidate details</p>
               <p className="text-xs text-muted-foreground mt-0.5">The candidate could not be loaded. Please try again.</p>
             </div>
             <Button variant="outline" size="sm" onClick={() => refetch()} className="min-h-[44px] sm:min-h-8">
@@ -284,7 +280,7 @@ export default function AgentCandidateDetailPage() {
                       <div className="flex flex-wrap gap-2 mt-2">
                         <StatusBadge variant={c.status}>{formatStatus(c.status)}</StatusBadge>
                         {c.assignedAgent && (
-                          <span className="inline-flex items-center rounded-md bg-info/15 px-2 py-0.5 text-xs font-medium text-info">
+                          <span className="inline-flex items-center rounded-md bg-info/15 px-2 py-0.5 text-xs font-medium text-info-text">
                             <User className="h-3 w-3 mr-1" /> {c.assignedAgent.name}
                           </span>
                         )}
@@ -301,7 +297,7 @@ export default function AgentCandidateDetailPage() {
                         <Banknote className="h-4 w-4" /> Collect Cash
                       </Button>
                     )}
-                    <Button variant="outline" size="sm" onClick={onWhatsApp} className="text-info border-info/40 hover:bg-info/10">
+                    <Button variant="outline" size="sm" onClick={onWhatsApp} className="text-info-text border-info/40 hover:bg-info/10">
                       <MessageCircle className="h-4 w-4" /> WhatsApp
                     </Button>
                     <Button variant="outline" size="sm" asChild>
@@ -328,7 +324,7 @@ export default function AgentCandidateDetailPage() {
               </CardContent></Card></StaggerItem>
               <StaggerItem><Card className="shadow-premium"><CardContent className="p-4">
                 <p className="text-xs text-muted-foreground">Overdue Inst.</p>
-                <p className="text-xl font-bold tabular-nums text-destructive">{loan.overdueInstallmentsCount}</p>
+                <p className="text-xl font-bold tabular-nums text-destructive-text">{loan.overdueInstallmentsCount}</p>
               </CardContent></Card></StaggerItem>
               <StaggerItem><Card className="shadow-premium"><CardContent className="p-4">
                 <p className="text-xs text-muted-foreground">Loan #</p>
@@ -697,7 +693,7 @@ function CollectCashDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Banknote className="h-5 w-5 text-success" /> Collect Cash
+            <Banknote className="h-5 w-5 text-success-text" /> Collect Cash
           </DialogTitle>
           <DialogDescription>
             Record cash repayment from borrower. Schedule updates immediately and a digital receipt is issued.
@@ -777,7 +773,7 @@ function CollectCashDialog({
                 onChange={(e) => handleAmountChange(e.target.value)}
               />
               {amountRupees && !isAmountValid && (
-                <p className="text-[11px] text-destructive">
+                <p className="text-[11px] text-destructive-text">
                   Enter an amount between ₹1 and {formatPaiseToINR(totalOutstandingPaise)}
                 </p>
               )}
@@ -822,7 +818,7 @@ function CollectCashDialog({
             </label>
           </div>
 
-          <div className="rounded-lg bg-info/10 border border-info/20 p-2.5 text-[11px] text-info flex items-center gap-2">
+          <div className="rounded-lg bg-info/10 border border-info/20 p-2.5 text-[11px] text-info-text flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 flex-shrink-0" />
             <span>Idempotency-protected · Schedule updates immediately &amp; tracks Cash-in-Hand until Owner verification.</span>
           </div>
@@ -943,7 +939,7 @@ function PTPSection({ candidateId, loanId, ptps }: {
                   <Button size="sm" className="flex-1" disabled={fulfillMutation.isPending} onClick={() => fulfillMutation.mutate(p.id)}>
                     <CheckCircle2 className="h-3.5 w-3.5" /> Mark Fulfilled
                   </Button>
-                  <Button size="sm" variant="outline" className="flex-1 text-destructive border-destructive/40 hover:bg-destructive/10" disabled={breakMutation.isPending} onClick={() => breakMutation.mutate(p.id)}>
+                  <Button size="sm" variant="outline" className="flex-1 text-destructive-text border-destructive/40 hover:bg-destructive/10" disabled={breakMutation.isPending} onClick={() => breakMutation.mutate(p.id)}>
                     <XCircle className="h-3.5 w-3.5" /> Mark Broken
                   </Button>
                 </div>
@@ -1042,7 +1038,7 @@ function FollowUpSection({ candidateId, loanId, followUps }: {
                   {f.outcome && <p className="text-sm mt-1">Outcome: {f.outcome}</p>}
                   {f.notes && <p className="text-xs text-muted-foreground mt-1">{f.notes}</p>}
                   {f.nextFollowUp && (
-                    <p className="text-[11px] text-info mt-1 inline-flex items-center gap-1">
+                    <p className="text-[11px] text-info-text mt-1 inline-flex items-center gap-1">
                       <Clock className="h-3 w-3" /> Next: {fmtDate(f.nextFollowUp)}
                     </p>
                   )}

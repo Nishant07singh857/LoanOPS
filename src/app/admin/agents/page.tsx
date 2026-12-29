@@ -138,7 +138,7 @@ export default function AgentsPage() {
         <StaggerItem>
           <Card className="shadow-premium"><CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Total Collected</p>
-            <p className="text-2xl font-bold tabular-nums text-success">{formatPaiseToINRShort(totalCollection)}</p>
+            <p className="text-2xl font-bold tabular-nums text-success-text">{formatPaiseToINRShort(totalCollection)}</p>
           </CardContent></Card>
         </StaggerItem>
         <StaggerItem>
@@ -167,7 +167,7 @@ export default function AgentsPage() {
             ) : isError ? (
               <div className="py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold text-destructive">Failed to load agents</p>
+                  <p className="text-sm font-semibold text-destructive-text">Failed to load agents</p>
                   <p className="text-xs text-muted-foreground mt-0.5">Could not fetch agent performance metrics. Please try again.</p>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => refetch()} className="min-h-[44px] sm:min-h-8">
@@ -213,7 +213,7 @@ export default function AgentsPage() {
                               </Avatar>
                               <span className="font-medium">{a.name}</span>
                               {!a.isActive && (
-                                <span className="inline-flex items-center rounded-md bg-destructive/15 text-destructive px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">Deactivated</span>
+                                <span className="inline-flex items-center rounded-md bg-destructive/15 text-destructive-text px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">Deactivated</span>
                               )}
                             </div>
                           </TableCell>
@@ -221,11 +221,11 @@ export default function AgentsPage() {
                           <TableCell className="text-center tabular-nums">{a.tasksCompleted}/{a.tasksAssigned}</TableCell>
                           <TableCell className="text-center tabular-nums">{a.followUps}</TableCell>
                           <TableCell className="text-center tabular-nums">{a.ptpCreated}</TableCell>
-                          <TableCell className="text-center tabular-nums text-success">{a.ptpFulfilled}</TableCell>
+                          <TableCell className="text-center tabular-nums text-success-text">{a.ptpFulfilled}</TableCell>
                           <TableCell className="text-right tabular-nums font-medium">{formatPaiseToINR(Number(a.collectionAmount))}</TableCell>
                           <TableCell className="text-center">
                             <span className={cn('inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium',
-                              a.successRate >= 90 ? 'bg-success/15 text-success' : a.successRate >= 75 ? 'bg-warning/15 text-warning' : 'bg-destructive/15 text-destructive')}>
+                              a.successRate >= 90 ? 'bg-success/15 text-success-text' : a.successRate >= 75 ? 'bg-warning/15 text-warning-text' : 'bg-destructive/15 text-destructive-text')}>
                               {a.successRate}%
                             </span>
                           </TableCell>
@@ -262,14 +262,14 @@ export default function AgentsPage() {
                                   <p className="text-sm font-semibold truncate flex items-center gap-2">
                                     {a.name}
                                     {!a.isActive && (
-                                      <span className="inline-flex items-center rounded-md bg-destructive/15 text-destructive px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide flex-shrink-0">Deactivated</span>
+                                      <span className="inline-flex items-center rounded-md bg-destructive/15 text-destructive-text px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide flex-shrink-0">Deactivated</span>
                                     )}
                                   </p>
                                   <p className="text-xs text-muted-foreground truncate">{a.zone ?? '—'}</p>
                                 </div>
                               </div>
                               <span className={cn('inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium flex-shrink-0',
-                                a.successRate >= 90 ? 'bg-success/15 text-success' : a.successRate >= 75 ? 'bg-warning/15 text-warning' : 'bg-destructive/15 text-destructive')}>
+                                a.successRate >= 90 ? 'bg-success/15 text-success-text' : a.successRate >= 75 ? 'bg-warning/15 text-warning-text' : 'bg-destructive/15 text-destructive-text')}>
                                 {a.successRate}%
                               </span>
                             </div>
@@ -307,9 +307,9 @@ export default function AgentsPage() {
 
               <div className="px-4 pb-4 space-y-4">
                 <div className="grid grid-cols-2 gap-3">
-                  <Stat label="Success Rate" value={`${selected.successRate}%`} tint={selected.successRate >= 90 ? 'text-success' : 'text-warning'} />
-                  <Stat label="Collected" value={formatPaiseToINR(Number(selected.collectionAmount))} tint="text-success" />
-                  <Stat label="Outstanding Assigned" value={formatPaiseToINR(Number(selected.outstandingAssigned))} tint="text-info" />
+                  <Stat label="Success Rate" value={`${selected.successRate}%`} tint={selected.successRate >= 90 ? 'text-success-text' : 'text-warning-text'} />
+                  <Stat label="Collected" value={formatPaiseToINR(Number(selected.collectionAmount))} tint="text-success-text" />
+                  <Stat label="Outstanding Assigned" value={formatPaiseToINR(Number(selected.outstandingAssigned))} tint="text-info-text" />
                   <Stat label="Follow-ups Done" value={String(selected.followUps)} />
                 </div>
 
@@ -321,12 +321,12 @@ export default function AgentsPage() {
                       <span className="font-medium tabular-nums">{selected.ptpCreated}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-sm text-success"><CheckCircle2 className="h-3.5 w-3.5" /> Fulfilled</span>
-                      <span className="font-medium tabular-nums text-success">{selected.ptpFulfilled}</span>
+                      <span className="inline-flex items-center gap-1.5 text-sm text-success-text"><CheckCircle2 className="h-3.5 w-3.5" /> Fulfilled</span>
+                      <span className="font-medium tabular-nums text-success-text">{selected.ptpFulfilled}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-sm text-destructive"><XCircle className="h-3.5 w-3.5" /> Broken</span>
-                      <span className="font-medium tabular-nums text-destructive">{selected.ptpBroken}</span>
+                      <span className="inline-flex items-center gap-1.5 text-sm text-destructive-text"><XCircle className="h-3.5 w-3.5" /> Broken</span>
+                      <span className="font-medium tabular-nums text-destructive-text">{selected.ptpBroken}</span>
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-border">
                       <span className="text-sm font-medium">Fulfillment Rate</span>
@@ -456,17 +456,17 @@ function CreateAgentForm({ onSubmit, onClose, submitting }: {
       <fieldset className="space-y-4">
         <legend className={sectionHeadingClass}>Agent details</legend>
         <div className="space-y-1.5">
-          <Label htmlFor="name" className={labelClass}>Full Name <span aria-hidden="true" className="text-destructive">*</span></Label>
+          <Label htmlFor="name" className={labelClass}>Full Name <span aria-hidden="true" className="text-destructive-text">*</span></Label>
           <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required className={fieldClass} />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <Label htmlFor="employeeCode" className={labelClass}>Employee Code <span aria-hidden="true" className="text-destructive">*</span></Label>
+            <Label htmlFor="employeeCode" className={labelClass}>Employee Code <span aria-hidden="true" className="text-destructive-text">*</span></Label>
             <Input id="employeeCode" value={employeeCode} onChange={(e) => setEmployeeCode(e.target.value)} required minLength={2} placeholder="e.g., AGT-001" className={fieldClass} />
             <p className={helperClass}>Unique code for this agent (minimum 2 characters).</p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="zone" className={labelClass}>Operating Zone <span aria-hidden="true" className="text-destructive">*</span></Label>
+            <Label htmlFor="zone" className={labelClass}>Operating Zone <span aria-hidden="true" className="text-destructive-text">*</span></Label>
             <Input id="zone" value={zone} onChange={(e) => setZone(e.target.value)} required minLength={2} placeholder="e.g., North Mumbai" className={fieldClass} />
           </div>
         </div>
@@ -475,11 +475,11 @@ function CreateAgentForm({ onSubmit, onClose, submitting }: {
         <legend className={sectionHeadingClass}>Contact</legend>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <Label htmlFor="email" className={labelClass}>Email Address <span aria-hidden="true" className="text-destructive">*</span></Label>
+            <Label htmlFor="email" className={labelClass}>Email Address <span aria-hidden="true" className="text-destructive-text">*</span></Label>
             <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={fieldClass} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="phone" className={labelClass}>Phone Number <span aria-hidden="true" className="text-destructive">*</span></Label>
+            <Label htmlFor="phone" className={labelClass}>Phone Number <span aria-hidden="true" className="text-destructive-text">*</span></Label>
             <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required placeholder="e.g., 9876543210" className={fieldClass} />
           </div>
         </div>
@@ -487,7 +487,7 @@ function CreateAgentForm({ onSubmit, onClose, submitting }: {
       <fieldset className="space-y-4">
         <legend className={sectionHeadingClass}>Login access</legend>
         <div className="space-y-1.5">
-          <Label htmlFor="password" className={labelClass}>Temporary Password <span aria-hidden="true" className="text-destructive">*</span></Label>
+          <Label htmlFor="password" className={labelClass}>Temporary Password <span aria-hidden="true" className="text-destructive-text">*</span></Label>
           <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={10} className={fieldClass} />
           <p className={helperClass}>Minimum 10 characters. Share it with the agent securely — they should change it after first login.</p>
         </div>

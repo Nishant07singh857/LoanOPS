@@ -9,6 +9,7 @@ import {
   validate, paginate, paginationSchema, genNumber, genToken,
 } from '@/lib/server/api'
 import { parsePaise } from '@/lib/server/financial'
+import { formatPaiseToINR } from '@/lib/money'
 
 export const GET = apiHandler(async (req: NextRequest) => {
   const ctx = await requireCandidate()
@@ -144,7 +145,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
     },
   })
 
-  await audit(ctx, 'CREATE', 'Payment', payment.id, `Candidate initiated payment ${paymentNumber} of ₹${Number(amountPaise) / 100} for loan ${loan.loanNumber}`)
+  await audit(ctx, 'CREATE', 'Payment', payment.id, `Candidate initiated payment ${paymentNumber} of ${formatPaiseToINR(amountPaise)} for loan ${loan.loanNumber}`)
 
   // Provider-mock redirect info (the candidate portal can render a fake UPI deep link)
   const providerMock = {

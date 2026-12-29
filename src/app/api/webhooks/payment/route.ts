@@ -12,6 +12,7 @@ import { auditRaw } from '@/lib/server/auth'
 import { apiHandler, success, badRequest, notFound, serverError, validate } from '@/lib/server/api'
 import { capturePayment } from '@/lib/server/payments'
 import { createHmac, timingSafeEqual } from 'crypto'
+import { formatPaiseToINR } from '@/lib/money'
 
 const WEBHOOK_SECRET = process.env.PAYMENT_WEBHOOK_SECRET
 const PROVIDER = 'mock'
@@ -177,7 +178,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
             candidateId: payment.candidateId,
             type: 'PAYMENT_CONFIRMATION',
             title: 'Payment failed',
-            message: `Payment ${payment.paymentNumber} of ₹${payment.amount / 100} failed. Reason: ${data.reason ?? 'unknown'}. Please retry.`,
+            message: `Payment ${payment.paymentNumber} of ${formatPaiseToINR(payment.amount)} failed. Reason: ${data.reason ?? 'unknown'}. Please retry.`,
             isRead: false,
             metadata: { paymentId: payment.id, reason: data.reason },
           },

@@ -47,11 +47,11 @@ export default function Error({
 
         <Card className="rounded-2xl shadow-premium border-border/60" role="alert">
           <CardContent className="p-6 sm:p-8 text-center">
-            <div className="mx-auto h-14 w-14 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-4">
+            <div className="mx-auto h-14 w-14 rounded-2xl bg-destructive/10 text-destructive-text flex items-center justify-center mb-4">
               <AlertTriangle className="h-7 w-7" />
             </div>
 
-            <span className="inline-flex items-center rounded-full bg-destructive/10 px-3 py-1 text-xs font-semibold tracking-wider uppercase text-destructive">
+            <span className="inline-flex items-center rounded-full bg-destructive/10 px-3 py-1 text-xs font-semibold tracking-wider uppercase text-destructive-text">
               Unexpected Error
             </span>
 

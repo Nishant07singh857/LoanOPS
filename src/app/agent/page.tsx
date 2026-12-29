@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateShortIN as fmtDateShort, formatTimeIN } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -15,10 +16,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
-import { formatPaiseToINR, formatPaiseToINRShort } from '@/lib/money'
+import {formatPaiseToINR, formatPaiseToINRShort, formatPaiseToPlain} from '@/lib/money'
 import { openWhatsApp, buildWhatsAppMessage, WHATSAPP_TEMPLATES } from '@/lib/whatsapp'
 import { useSession } from '@/lib/session'
 
@@ -86,24 +88,12 @@ interface AgentDashboard {
 const initials = (name: string) =>
   name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()
 
-function fmtTime(d?: string | null) {
-  if (!d) return ''
-  const dt = new Date(d)
-  return dt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
-}
-
-function fmtDateShort(d?: string | null) {
-  if (!d) return ''
-  const dt = new Date(d)
-  return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
-}
-
 export default function AgentDashboardPage() {
   const queryClient = useQueryClient()
   const { user } = useSession()
   const agentName = user?.name || 'Agent'
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['agent-dashboard'],
     queryFn: () => api.get<AgentDashboard>('/api/agent/dashboard'),
   })
@@ -133,12 +123,21 @@ export default function AgentDashboardPage() {
     const msg = buildWhatsAppMessage(WHATSAPP_TEMPLATES.PAYMENT_REMINDER, {
       candidateName: name,
       loanNumber,
-      amount: (Number(amountPaise) / 100).toLocaleString('en-IN'),
+      amount: formatPaiseToPlain(amountPaise),
       dueDate,
       orgName: user?.organizationName,
     })
     openWhatsApp(mobile, msg)
     toast.success('WhatsApp draft opened', { description: `Press Send in WhatsApp to deliver the reminder to ${name}.` })
+  }
+
+  if (isError) {
+    return (
+      <div className="space-y-6">
+        <SectionHeading title="Agent Dashboard" description="Your tasks, follow-ups, promises to pay and collections for today." icon={<Home className="h-5 w-5" />} />
+        <Card className="shadow-premium"><CardContent><QueryError title="Could not load your dashboard" onRetry={() => refetch()} /></CardContent></Card>
+      </div>
+    )
   }
 
   return (
@@ -149,7 +148,7 @@ export default function AgentDashboardPage() {
           <CardContent className="p-4 sm:p-6">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <div className="flex items-start gap-3.5">
-                <div className="h-12 w-12 rounded-2xl bg-info/15 text-info flex items-center justify-center flex-shrink-0">
+                <div className="h-12 w-12 rounded-2xl bg-info/15 text-info-text flex items-center justify-center flex-shrink-0">
                   <Home className="h-6 w-6" />
                 </div>
                 <div>
@@ -160,8 +159,8 @@ export default function AgentDashboardPage() {
                     Welcome back, {agentName.split(' ')[0]}
                   </h1>
                   <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                    You have <span className="font-semibold text-info">{data?.todayTasksCount ?? 0} tasks</span> and{' '}
-                    <span className="font-semibold text-warning">{data?.todayFollowUpsCount ?? 0} follow-ups</span> today.
+                    You have <span className="font-semibold text-info-text">{data?.todayTasksCount ?? 0} tasks</span> and{' '}
+                    <span className="font-semibold text-warning-text">{data?.todayFollowUpsCount ?? 0} follow-ups</span> today.
                   </p>
                 </div>
               </div>
@@ -219,7 +218,7 @@ export default function AgentDashboardPage() {
         <Card className="shadow-premium border-success/15">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-success/15 text-success flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-success/15 text-success-text flex items-center justify-center">
                 <LayoutGrid className="h-5 w-5" />
               </div>
               <div>
@@ -231,10 +230,10 @@ export default function AgentDashboardPage() {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {[
-                { label: 'Record Cash', icon: <Banknote className="h-5 w-5" />, tint: 'bg-success/15 text-success', href: '/agent/cash' },
-                { label: 'New PTP', icon: <Handshake className="h-5 w-5" />, tint: 'bg-warning/15 text-warning', href: '/agent/ptp' },
-                { label: 'WhatsApp Broadcast', icon: <MessageCircle className="h-5 w-5" />, tint: 'bg-info/15 text-info', href: '/agent/whatsapp' },
-                { label: 'Escalate', icon: <AlertTriangle className="h-5 w-5" />, tint: 'bg-destructive/15 text-destructive', href: '/agent/escalations' },
+                { label: 'Record Cash', icon: <Banknote className="h-5 w-5" />, tint: 'bg-success/15 text-success-text', href: '/agent/cash' },
+                { label: 'New PTP', icon: <Handshake className="h-5 w-5" />, tint: 'bg-warning/15 text-warning-text', href: '/agent/ptp' },
+                { label: 'WhatsApp Broadcast', icon: <MessageCircle className="h-5 w-5" />, tint: 'bg-info/15 text-info-text', href: '/agent/whatsapp' },
+                { label: 'Escalate', icon: <AlertTriangle className="h-5 w-5" />, tint: 'bg-destructive/15 text-destructive-text', href: '/agent/escalations' },
               ].map((q) => (
                 <Link
                   key={q.label}
@@ -323,7 +322,7 @@ export default function AgentDashboardPage() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-8 px-2.5 text-info border-info/40 hover:bg-info/10"
+                                className="h-8 px-2.5 text-info-text border-info/40 hover:bg-info/10"
                                 onClick={() => onWhatsApp(t.candidate.fullName, t.candidate.mobile, t.loan?.loanNumber ?? '', t.amount ?? '0', fmtDateShort(t.dueDate))}
                               >
                                 <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
@@ -354,7 +353,7 @@ export default function AgentDashboardPage() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-xl bg-warning/15 text-warning flex items-center justify-center">
+                  <div className="h-9 w-9 rounded-xl bg-warning/15 text-warning-text flex items-center justify-center">
                     <PhoneCall className="h-5 w-5" />
                   </div>
                   <div>
@@ -384,7 +383,7 @@ export default function AgentDashboardPage() {
                       >
                         <div className="flex items-start gap-3">
                           <Avatar className="h-9 w-9 flex-shrink-0">
-                            <AvatarFallback className="bg-warning/10 text-warning text-xs font-semibold">
+                            <AvatarFallback className="bg-warning/10 text-warning-text text-xs font-semibold">
                               {initials(f.candidate.fullName)}
                             </AvatarFallback>
                           </Avatar>
@@ -394,8 +393,8 @@ export default function AgentDashboardPage() {
                                 <p className="text-sm font-semibold truncate">{f.candidate.fullName}</p>
                                 <p className="font-mono text-[11px] text-muted-foreground">{f.contactMethod}</p>
                               </div>
-                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-warning whitespace-nowrap">
-                                <Clock className="h-3 w-3" /> {fmtTime(f.nextFollowUp)}
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-warning-text whitespace-nowrap">
+                                <Clock className="h-3 w-3" /> {formatTimeIN(f.nextFollowUp)}
                               </span>
                             </div>
                             {f.outcome && (
@@ -405,7 +404,7 @@ export default function AgentDashboardPage() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-7 px-2 ml-auto text-info border-info/40 hover:bg-info/10"
+                                className="h-7 px-2 ml-auto text-info-text border-info/40 hover:bg-info/10"
                                 onClick={(e) => {
                                   e.preventDefault()
                                   e.stopPropagation()
@@ -435,7 +434,7 @@ export default function AgentDashboardPage() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-xl bg-warning/15 text-warning flex items-center justify-center">
+                  <div className="h-9 w-9 rounded-xl bg-warning/15 text-warning-text flex items-center justify-center">
                     <Handshake className="h-5 w-5" />
                   </div>
                   <div>
@@ -460,7 +459,7 @@ export default function AgentDashboardPage() {
                   {ptpDue.map((p) => (
                     <StaggerItem key={p.id}>
                       <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 hover:border-primary/40 hover:shadow-premium transition-all">
-                        <div className="h-9 w-9 rounded-xl bg-warning/10 text-warning flex items-center justify-center flex-shrink-0">
+                        <div className="h-9 w-9 rounded-xl bg-warning/10 text-warning-text flex items-center justify-center flex-shrink-0">
                           <Handshake className="h-4 w-4" />
                         </div>
                         <div className="min-w-0 flex-1">
@@ -486,7 +485,7 @@ export default function AgentDashboardPage() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-xl bg-success/15 text-success flex items-center justify-center">
+                  <div className="h-9 w-9 rounded-xl bg-success/15 text-success-text flex items-center justify-center">
                     <Banknote className="h-5 w-5" />
                   </div>
                   <div>
@@ -511,7 +510,7 @@ export default function AgentDashboardPage() {
                   {recentCash.map((c) => (
                     <StaggerItem key={c.id}>
                       <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 hover:border-primary/40 hover:shadow-premium transition-all">
-                        <div className="h-9 w-9 rounded-xl bg-success/10 text-success flex items-center justify-center flex-shrink-0">
+                        <div className="h-9 w-9 rounded-xl bg-success/10 text-success-text flex items-center justify-center flex-shrink-0">
                           <Banknote className="h-4 w-4" />
                         </div>
                         <div className="min-w-0 flex-1">
