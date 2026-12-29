@@ -278,8 +278,31 @@ function buildFormattedWorkbook({ def, data, subtitle, now }: FormattedWorkbookI
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/**
+ * Wall-clock parts in Asia/Kolkata. Production servers run UTC, so
+ * local-time getters stamped downloads/subtitles 5h30 behind the IST
+ * user (and on the wrong date near midnight). Every generated stamp
+ * and filename goes through here.
+ */
+function istParts(now: Date): { y: string; mo: string; d: string; h: string; mi: string } {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(now)
+  const get = (t: string) => parts.find((x) => x.type === t)?.value ?? '00'
+  return { y: get('year'), mo: get('month'), d: get('day'), h: get('hour') === '24' ? '00' : get('hour'), mi: get('minute') }
+}
+
 function generatedStamp(now: Date): string {
-  return `${prettyDay(`${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`)} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`
+  const p = istParts(now)
+  return `${prettyDay(`${p.y}-${p.mo}-${p.d}`)} ${p.h}:${p.mi} IST`
+}
+
+function filenameStamp(now: Date): string {
+  const p = istParts(now)
+  return `${p.y}${p.mo}${p.d}-${p.h}${p.mi}`
 }
 
 export function buildReportWorkbook(
@@ -313,7 +336,7 @@ export function buildLedgerWorkbook(
 }
 
 export function ledgerXlsxFilename(now: Date = new Date()): string {
-  return `ledger-${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${pad2(now.getHours())}${pad2(now.getMinutes())}.xlsx`
+  return `ledger-${filenameStamp(now)}.xlsx`
 }
 
 /**
@@ -323,8 +346,7 @@ export function ledgerXlsxFilename(now: Date = new Date()): string {
  */
 export function reportXlsxFilename(def: ReportXlsxDefinition, range: ReportRange, now: Date = new Date()): string {
   const day = (d: string | null) => (d ? d.slice(0, 10) : 'all-time')
-  const pad = (n: number) => String(n).padStart(2, '0')
-  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`
+  const stamp = filenameStamp(now)
   const raw = `${def.fileSlug}-${day(range.from)}-to-${day(range.to)}-${stamp}.xlsx`
   return raw.toLowerCase().replace(/[^a-z0-9.-]+/g, '-')
 }

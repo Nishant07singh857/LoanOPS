@@ -133,7 +133,11 @@ export default function ProfilePage() {
       await api.post('/api/candidate/data-requests', {
         requestType: 'EXPORT',
         reason: 'Self-service JSON data portability export (DPDP Act Section 11)',
-      }).catch(() => {})
+      }).catch(() => {
+        toast.warning('Export downloaded, but the data-request record could not be saved', {
+          description: 'Please raise a support request so the export is on record.',
+        })
+      })
       queryClient.invalidateQueries({ queryKey: ['candidate-data-requests'] })
 
       const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' })

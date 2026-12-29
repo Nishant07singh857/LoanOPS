@@ -957,16 +957,16 @@ function PTPSection({ candidateId, loanId, ptps }: {
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Amount (₹)</Label>
-              <Input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 5000" type="text" inputMode="decimal" />
+              <Label htmlFor="field-amount">Amount (₹)</Label>
+              <Input id="field-amount" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 5000" type="text" inputMode="decimal" />
             </div>
             <div>
-              <Label>Promise Date</Label>
-              <Input type="date" value={promiseDate} onChange={(e) => setPromiseDate(e.target.value)} />
+              <Label htmlFor="field-promise-date">Promise Date</Label>
+              <Input id="field-promise-date" type="date" value={promiseDate} onChange={(e) => setPromiseDate(e.target.value)} />
             </div>
             <div>
-              <Label>Notes</Label>
-              <Textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Will pay after shop revenue comes in" />
+              <Label htmlFor="field-notes">Notes</Label>
+              <Textarea id="field-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Will pay after shop revenue comes in" />
             </div>
           </div>
           <DialogFooter>
@@ -1057,9 +1057,9 @@ function FollowUpSection({ candidateId, loanId, followUps }: {
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Contact Method</Label>
+              <Label htmlFor="field-contact-method">Contact Method</Label>
               <Select value={contactMethod} onValueChange={setContactMethod}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="field-contact-method" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="PHONE">Phone</SelectItem>
                   <SelectItem value="WHATSAPP">WhatsApp</SelectItem>
@@ -1069,16 +1069,16 @@ function FollowUpSection({ candidateId, loanId, followUps }: {
               </Select>
             </div>
             <div>
-              <Label>Outcome</Label>
-              <Input value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="e.g. Reminded, PTP given, no answer" />
+              <Label htmlFor="field-outcome">Outcome</Label>
+              <Input id="field-outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="e.g. Reminded, PTP given, no answer" />
             </div>
             <div>
-              <Label>Notes</Label>
-              <Textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes from the call" />
+              <Label htmlFor="field-notes-2">Notes</Label>
+              <Textarea id="field-notes-2" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes from the call" />
             </div>
             <div>
-              <Label>Next Follow-up Date</Label>
-              <Input type="date" value={nextFollowUp} onChange={(e) => setNextFollowUp(e.target.value)} />
+              <Label htmlFor="field-next-follow-up-date">Next Follow-up Date</Label>
+              <Input id="field-next-follow-up-date" type="date" value={nextFollowUp} onChange={(e) => setNextFollowUp(e.target.value)} />
             </div>
           </div>
           <DialogFooter>
@@ -1162,9 +1162,9 @@ function EscalationSection({ candidateId, loanId, escalations }: {
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Reason</Label>
+              <Label htmlFor="field-reason">Reason</Label>
               <Select value={reason} onValueChange={setReason}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="field-reason" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="REPEATED_MISSED_PAYMENT">Repeated Missed Payment</SelectItem>
                   <SelectItem value="BROKEN_PTP">Broken PTP</SelectItem>
@@ -1176,8 +1176,8 @@ function EscalationSection({ candidateId, loanId, escalations }: {
               </Select>
             </div>
             <div>
-              <Label>Description</Label>
-              <Textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Explain why escalation is needed" />
+              <Label htmlFor="field-description">Description</Label>
+              <Textarea id="field-description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Explain why escalation is needed" />
             </div>
           </div>
           <DialogFooter>

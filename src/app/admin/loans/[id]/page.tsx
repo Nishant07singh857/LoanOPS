@@ -34,7 +34,7 @@ import { api } from '@/lib/api-client'
 import {formatPaiseToINR, formatBpsToPercent, formatPaiseToPlain} from '@/lib/money'
 import { openWhatsApp, buildWhatsAppMessage, WHATSAPP_TEMPLATES } from '@/lib/whatsapp'
 import { useSession } from '@/lib/session'
-import { cn } from '@/lib/utils'
+import {cn, maskAadhaar, maskPan, maskBankAccount} from '@/lib/utils'
 
 interface LoanDetail {
   id: string
@@ -139,27 +139,6 @@ interface LoanDetail {
   }>
 }
 
-function maskAadhaar(val?: string | null) {
-  if (!val) return '—'
-  const clean = val.replace(/\s|-/g, '')
-  if (clean.length < 4) return 'XXXX-XXXX'
-  return `XXXX-XXXX-${clean.slice(-4)}`
-}
-
-function maskPan(val?: string | null) {
-  if (!val) return '—'
-  const clean = val.trim().toUpperCase()
-  if (clean.length >= 10) return `${clean.slice(0, 5)}****${clean.slice(-1)}`
-  if (clean.length > 4) return `••••${clean.slice(-4)}`
-  return '••••••••••'
-}
-
-function maskBankAccount(val?: string | null) {
-  if (!val) return '—'
-  const clean = val.trim()
-  if (clean.length <= 4) return `••••••${clean}`
-  return `••••••${clean.slice(-4)}`
-}
 
 export default function LoanDetailPage() {
   const params = useParams<{ id: string }>()

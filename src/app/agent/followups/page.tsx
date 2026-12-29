@@ -288,9 +288,9 @@ function NewFollowupDialog({ open, onOpenChange }: { open: boolean; onOpenChange
         <div className="space-y-3">
           {candidatesError && <QueryError compact title="Could not load candidates" onRetry={() => refetchCandidates()} />}
           <div className="space-y-1.5">
-            <Label>Candidate</Label>
+            <Label htmlFor="field-candidate">Candidate</Label>
             <Select value={candidateId} onValueChange={setCandidateId}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
+              <SelectTrigger id="field-candidate" className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
               <SelectContent>
                 {candidates.map((c) => (
                   <SelectItem key={c.id} value={c.id}>{c.fullName} · {c.mobile}</SelectItem>
@@ -299,9 +299,9 @@ function NewFollowupDialog({ open, onOpenChange }: { open: boolean; onOpenChange
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Method</Label>
+            <Label htmlFor="field-method">Method</Label>
             <Select value={contactMethod} onValueChange={(v: string) => setContactMethod(v as Method)}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="field-method" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="PHONE">Phone</SelectItem>
                 <SelectItem value="WHATSAPP">WhatsApp</SelectItem>
@@ -311,16 +311,16 @@ function NewFollowupDialog({ open, onOpenChange }: { open: boolean; onOpenChange
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Next Follow-up Date & Time</Label>
-            <Input type="datetime-local" value={nextFollowUp} onChange={(e) => setNextFollowUp(e.target.value)} />
+            <Label htmlFor="field-next-follow-up-date-time">Next Follow-up Date & Time</Label>
+            <Input id="field-next-follow-up-date-time" type="datetime-local" value={nextFollowUp} onChange={(e) => setNextFollowUp(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label>Outcome (optional)</Label>
-            <Input value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="e.g. reminder sent" />
+            <Label htmlFor="field-outcome-optional">Outcome (optional)</Label>
+            <Input id="field-outcome-optional" value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="e.g. reminder sent" />
           </div>
           <div className="space-y-1.5">
-            <Label>Notes</Label>
-            <Textarea placeholder="e.g. try after 5 PM, candidate works in shop" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Label htmlFor="field-notes">Notes</Label>
+            <Textarea id="field-notes" placeholder="e.g. try after 5 PM, candidate works in shop" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
         </div>
         <DialogFooter>

@@ -37,6 +37,18 @@ const REPORT_TYPES = [
   { key: 'ptps', label: 'PTP Report', desc: 'Promise-to-pay fulfillment metrics', icon: ClipboardList, tint: 'text-warning-text bg-warning/10' },
 ]
 
+// Status options per report type — mirrors the API's per-type
+// allowlist (src/app/api/owner/reports/route.ts). One fixed list for
+// all five types let the UI construct invalid combinations the API
+// correctly 422s (e.g. PTPs + ALLOCATED).
+const STATUS_OPTIONS: Record<string, string[]> = {
+  loans: ['PENDING_DISBURSEMENT', 'ACTIVE', 'OVERDUE', 'CLOSED', 'DEFAULTED', 'WRITTEN_OFF'],
+  applications: ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'INFORMATION_REQUESTED'],
+  payments: ['INITIATED', 'PENDING_VERIFICATION', 'VERIFIED', 'ALLOCATED', 'FAILED', 'REJECTED'],
+  collections: ['INITIATED', 'PENDING_VERIFICATION', 'VERIFIED', 'ALLOCATED', 'FAILED', 'REJECTED'],
+  ptps: ['ACTIVE', 'FULFILLED', 'BROKEN', 'CANCELLED'],
+}
+
 interface AgentRow {
   id: string
   name: string
@@ -86,6 +98,7 @@ export default function ReportsPage() {
   const generate = async (key: string, label: string) => {
     if (active !== key) {
       setActive(key)
+      if (status !== 'all' && !(STATUS_OPTIONS[key] ?? []).includes(status)) setStatus('all')
       toast(`Generating ${label}...`, { description: 'Preview updates with the current filters.' })
       return
     }
@@ -194,12 +207,9 @@ export default function ReportsPage() {
                   <SelectTrigger id="report-status" className="w-full h-11 mt-1"><SelectValue placeholder="Any status" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Any status</SelectItem>
-                    <SelectItem value="ACTIVE">Active</SelectItem>
-                    <SelectItem value="CLOSED">Closed</SelectItem>
-                    <SelectItem value="PENDING_DISBURSEMENT">Pending Disbursement</SelectItem>
-                    <SelectItem value="ALLOCATED">Allocated (Payments)</SelectItem>
-                    <SelectItem value="SUBMITTED">Submitted (Apps)</SelectItem>
-                    <SelectItem value="APPROVED">Approved (Apps)</SelectItem>
+                    {(STATUS_OPTIONS[active] ?? []).map((value) => (
+                      <SelectItem key={value} value={value}>{formatStatus(value)}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -266,7 +276,7 @@ export default function ReportsPage() {
                     {isLoading ? 'Loading…' : isFetching ? 'Updating…' : `${items.length} records`}
                   </CardDescription>
                 </div>
-                <Button size="sm" className="rounded-full min-h-[44px] sm:min-h-10 px-5 bg-[#0A3D2C] text-[#FAF7F0] hover:bg-[#0A3D2C]/90 dark:bg-primary dark:text-primary-foreground" disabled={isLoading || downloading} onClick={downloadExcel}>
+                <Button size="sm" className="rounded-full min-h-[44px] sm:min-h-10 px-5 bg-[#0A3D2C] text-[#FAF7F0] hover:bg-[#0A3D2C]/90 dark:bg-primary dark:text-primary-foreground" disabled={isLoading || isError || downloading} onClick={downloadExcel}>
                   <Download className="h-4 w-4" /> {downloading ? 'Downloading…' : 'Download Excel'}
                 </Button>
               </CardHeader>

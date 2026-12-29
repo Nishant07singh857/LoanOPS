@@ -101,7 +101,7 @@ export default function RemindersPage() {
           <Card key={s.label}>
             <CardContent className="flex items-center justify-between py-4">
               <div>
-                <div className="text-2xl font-bold">{s.value}</div>
+                <div className="text-2xl font-bold">{isLoading || isError ? '—' : s.value}</div>
                 <div className="text-xs text-muted-foreground">{s.label}</div>
               </div>
               {s.icon}

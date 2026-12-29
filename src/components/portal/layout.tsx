@@ -135,7 +135,7 @@ export function PortalLayout({ role, groups, brand, children, notifications, nav
                   <p className="font-bold tracking-tight leading-none text-xs sm:text-sm max-w-[140px] sm:max-w-none truncate group-hover:text-primary transition-colors">{brand.name}</p>
                   <p className={cn(
                     "text-[9px] sm:text-[10px] font-medium uppercase tracking-wider mt-0.5 max-w-[140px] sm:max-w-none truncate",
-                    halo ? "text-[#5F6B64] dark:text-muted-foreground" : "text-amber-600 dark:text-amber-400"
+                    halo ? "text-[#5F6B64] dark:text-muted-foreground" : "text-warning-text"
                   )}>{brand.subtitle}</p>
                 </div>
               </button>
@@ -339,7 +339,7 @@ function SidebarContent({
             <p className="font-bold tracking-tight leading-none text-sm truncate">{brand.name}</p>
             <p className={cn(
               "text-[10px] font-medium uppercase tracking-wider mt-0.5 truncate",
-              halo ? "text-[#5F6B64] dark:text-muted-foreground" : "text-amber-600 dark:text-amber-400"
+              halo ? "text-[#5F6B64] dark:text-muted-foreground" : "text-warning-text"
             )}>{brand.subtitle}</p>
           </div>
         </div>

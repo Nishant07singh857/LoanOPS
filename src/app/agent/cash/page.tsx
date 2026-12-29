@@ -510,7 +510,11 @@ function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
             }
           }
         })
-        .catch(() => {})
+        .catch((err: Error) => {
+          if (activeFetchCandidateRef.current === v) {
+            toast.error('Could not load loan details', { description: err.message })
+          }
+        })
         .finally(() => {
           if (activeFetchCandidateRef.current === v) setLoadingLoan(false)
         })
@@ -551,9 +555,9 @@ function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
         <div className="space-y-3">
           {candidatesError && <QueryError compact title="Could not load candidates" onRetry={() => refetchCandidates()} />}
           <div className="space-y-1.5">
-            <Label>Candidate</Label>
+            <Label htmlFor="field-candidate">Candidate</Label>
             <Select value={candidateId} onValueChange={onCandidateChange}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
+              <SelectTrigger id="field-candidate" className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
               <SelectContent>
                 {candidates.map((c) => (
                   <SelectItem key={c.id} value={c.id}>{c.fullName} · {c.mobile}</SelectItem>
@@ -562,8 +566,8 @@ function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Loan (auto-selected)</Label>
-            <Input
+            <Label htmlFor="field-loan-auto-selected">Loan (auto-selected)</Label>
+            <Input id="field-loan-auto-selected"
               value={loadingLoan ? 'Resolving active loan...' : (loanNumber || '—')}
               readOnly
               className="bg-muted/30 font-mono text-base md:text-xs"
@@ -621,8 +625,8 @@ function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Amount (₹)</Label>
-              <Input
+              <Label htmlFor="field-amount">Amount (₹)</Label>
+              <Input id="field-amount"
                 placeholder="e.g. 5000"
                 value={amount}
                 onChange={(e) => handleAmountChange(e.target.value)}
@@ -638,18 +642,18 @@ function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
               )}
             </div>
             <div className="space-y-1.5">
-              <Label>Installment # (optional)</Label>
-              <Input placeholder="e.g. 2" value={installment} onChange={(e) => setInstallment(e.target.value)} type="number" min="1" />
+              <Label htmlFor="field-installment-optional">Installment # (optional)</Label>
+              <Input id="field-installment-optional" placeholder="e.g. 2" value={installment} onChange={(e) => setInstallment(e.target.value)} type="number" min="1" />
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Collection Date</Label>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Label htmlFor="field-collection-date">Collection Date</Label>
+              <Input id="field-collection-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>Collection Time</Label>
-              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+              <Label htmlFor="field-collection-time">Collection Time</Label>
+              <Input id="field-collection-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1.5">
@@ -670,8 +674,8 @@ function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
             </label>
           </div>
           <div className="space-y-1.5">
-            <Label>Notes (optional)</Label>
-            <Textarea placeholder="e.g. collected from shop" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Label htmlFor="field-notes-optional">Notes (optional)</Label>
+            <Textarea id="field-notes-optional" placeholder="e.g. collected from shop" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
           <div className="rounded-lg bg-warning/5 border border-warning/20 p-2.5 text-[11px] text-warning-text inline-flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5 flex-shrink-0" /> Idempotency-protected · Tracks in Unverified Cash in Hand until Owner verification.

@@ -286,8 +286,8 @@ export default function AgentEscalationsPage() {
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label>Resolution Notes</Label>
-              <Textarea
+              <Label htmlFor="field-resolution-notes">Resolution Notes</Label>
+              <Textarea id="field-resolution-notes"
                 placeholder="e.g. Candidate paid 50% and committed to clear balance by month-end."
                 value={resolution}
                 onChange={(e) => setResolution(e.target.value)}
@@ -360,7 +360,11 @@ function NewEscalationDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             if (loan.loanNumber) setLoanNumber(loan.loanNumber)
           }
         })
-        .catch(() => {})
+        .catch((err: Error) => {
+          if (activeFetchCandidateRef.current === v) {
+            toast.error('Could not load loan details', { description: err.message })
+          }
+        })
         .finally(() => {
           if (activeFetchCandidateRef.current === v) {
             setLoadingLoan(false)
@@ -387,9 +391,9 @@ function NewEscalationDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         <div className="space-y-3">
           {candidatesError && <QueryError compact title="Could not load candidates" onRetry={() => refetchCandidates()} />}
           <div className="space-y-1.5">
-            <Label>Candidate</Label>
+            <Label htmlFor="field-candidate">Candidate</Label>
             <Select value={candidateId} onValueChange={onCandidateChange}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
+              <SelectTrigger id="field-candidate" className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
               <SelectContent>
                 {candidates.map((c) => (
                   <SelectItem key={c.id} value={c.id}>{c.fullName} · {c.mobile}</SelectItem>
@@ -398,9 +402,9 @@ function NewEscalationDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Loan</Label>
+            <Label htmlFor="field-loan">Loan</Label>
             <div className="relative">
-              <Input
+              <Input id="field-loan"
                 value={loadingLoan ? 'Resolving active loan...' : (loanNumber || '—')}
                 readOnly
                 className="bg-muted/30 font-mono text-base md:text-xs"
@@ -411,9 +415,9 @@ function NewEscalationDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label>Reason</Label>
+            <Label htmlFor="field-reason">Reason</Label>
             <Select value={reason} onValueChange={setReason}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="field-reason" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="REPEATED_MISSED_PAYMENT">Repeated Missed Payment</SelectItem>
                 <SelectItem value="BROKEN_PTP">Broken PTP</SelectItem>
@@ -425,8 +429,8 @@ function NewEscalationDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Description</Label>
-            <Textarea placeholder="e.g. 32 days overdue, no response for 5 days" value={description} onChange={(e) => setDescription(e.target.value)} />
+            <Label htmlFor="field-description">Description</Label>
+            <Textarea id="field-description" placeholder="e.g. 32 days overdue, no response for 5 days" value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
         </div>
         <DialogFooter>

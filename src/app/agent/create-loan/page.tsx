@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { copyText } from '@/lib/copy-text'
 import { useRouter } from 'next/navigation'
 import {
   UserPlus, User, IndianRupee, Percent, Calendar, Coins, FileText,
@@ -185,10 +186,7 @@ export default function CreateLoanPage() {
               </div>
               <div className="flex items-center gap-2 max-w-md w-full bg-background p-2 rounded-lg border">
                 <Input readOnly value={window.location.origin + generatedLink.publicUrl} className="flex-1 bg-transparent border-none" />
-                <Button variant="secondary" onClick={() => {
-                  navigator.clipboard.writeText(window.location.origin + generatedLink.publicUrl)
-                  toast.success('Link copied to clipboard')
-                }}>Copy</Button>
+                <Button variant="secondary" onClick={() => copyText(window.location.origin + generatedLink.publicUrl, 'Link copied to clipboard')}>Copy</Button>
               </div>
               <div className="flex flex-wrap gap-3 pt-4">
                 <Button variant="outline" onClick={() => setGeneratedLink(null)}>Create Another</Button>
@@ -276,7 +274,7 @@ export default function CreateLoanPage() {
 
               <div className="space-y-3 pt-3 border-t border-border">
                 <Label>Interest Type</Label>
-                <RadioGroup value={interestType} onValueChange={(v) => setInterestType(v as InterestType)} className="grid grid-cols-3 gap-1.5 sm:gap-3">
+                <RadioGroup aria-label="Interest Type" value={interestType} onValueChange={(v) => setInterestType(v as InterestType)} className="grid grid-cols-3 gap-1.5 sm:gap-3">
                   <label className={cn('rounded-xl border-2 px-1 py-2 sm:p-3 cursor-pointer transition-all flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-3', interestType === 'PERCENTAGE' ? 'border-primary bg-primary/5' : 'border-border')}>
                     <RadioGroupItem value="PERCENTAGE" className="shrink-0 scale-75 sm:scale-100" />
                     <span className="text-[10px] sm:text-sm font-semibold truncate">Percentage</span>
@@ -313,7 +311,7 @@ export default function CreateLoanPage() {
 
               <div className="space-y-3 pt-3 border-t border-border">
                 <Label>Repayment Frequency</Label>
-                <RadioGroup value={frequency} onValueChange={(v) => setFrequency(v as RepaymentFrequency)} className="grid grid-cols-3 gap-1.5 sm:gap-3">
+                <RadioGroup aria-label="Repayment Frequency" value={frequency} onValueChange={(v) => setFrequency(v as RepaymentFrequency)} className="grid grid-cols-3 gap-1.5 sm:gap-3">
                   <label className={cn('rounded-xl border-2 px-1 py-2 sm:p-3 cursor-pointer transition-all flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-3', frequency === 'DAILY' ? 'border-primary bg-primary/5' : 'border-border')}>
                     <RadioGroupItem value="DAILY" className="shrink-0 scale-75 sm:scale-100" />
                     <span className="text-[10px] sm:text-sm font-semibold truncate">Daily</span>

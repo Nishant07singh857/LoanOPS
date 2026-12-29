@@ -159,7 +159,7 @@ export default function LedgerPage() {
           <Card className="shadow-premium">
             <CardContent className="p-4">
               <p className="text-xs text-muted-foreground">Total Entries</p>
-              <p className="text-2xl font-bold tabular-nums">{data?.total ?? 0}</p>
+              <p className="text-2xl font-bold tabular-nums">{isLoading || isError ? '—' : (data?.total ?? 0)}</p>
             </CardContent>
           </Card>
         </FadeIn>
@@ -167,7 +167,7 @@ export default function LedgerPage() {
           <Card className="shadow-premium">
             <CardContent className="p-4">
               <p className="text-xs text-muted-foreground">Total Value</p>
-              <p className="text-2xl font-bold tabular-nums">{formatPaiseToINRShort(totalDebit)}</p>
+              <p className="text-2xl font-bold tabular-nums">{isLoading || isError ? '—' : (formatPaiseToINRShort(totalDebit))}</p>
             </CardContent>
           </Card>
         </FadeIn>
@@ -175,7 +175,7 @@ export default function LedgerPage() {
           <Card className="shadow-premium">
             <CardContent className="p-4">
               <p className="text-xs text-muted-foreground">Disbursements</p>
-              <p className="text-2xl font-bold tabular-nums text-destructive-text">{data?.counts.disbursements ?? 0}</p>
+              <p className="text-2xl font-bold tabular-nums text-destructive-text">{isLoading || isError ? '—' : (data?.counts.disbursements ?? 0)}</p>
             </CardContent>
           </Card>
         </FadeIn>
@@ -183,7 +183,7 @@ export default function LedgerPage() {
           <Card className="shadow-premium">
             <CardContent className="p-4">
               <p className="text-xs text-muted-foreground">Collections</p>
-              <p className="text-2xl font-bold tabular-nums text-success-text">{data?.counts.collections ?? 0}</p>
+              <p className="text-2xl font-bold tabular-nums text-success-text">{isLoading || isError ? '—' : (data?.counts.collections ?? 0)}</p>
             </CardContent>
           </Card>
         </FadeIn>

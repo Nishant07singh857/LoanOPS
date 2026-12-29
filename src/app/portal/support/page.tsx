@@ -197,7 +197,7 @@ export default function SupportPage() {
                   <div className="min-w-0">
                     <p className="text-sm font-semibold">Escalate to the Lender</p>
                     <p className="text-xs text-muted-foreground mt-0.5">Raise a support ticket — the lender team responds here.</p>
-                    <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium mt-0.5">For escalations only</p>
+                    <p className="text-[11px] text-warning-text font-medium mt-0.5">For escalations only</p>
                   </div>
                 </div>
                 <Button
@@ -406,21 +406,21 @@ function NewTicketDialog({ open, onOpenChange, onCreated }: {
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label>Category</Label>
+            <Label htmlFor="field-category">Category</Label>
             <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="field-category" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Subject</Label>
-            <Input placeholder="Brief one-line summary" value={subject} onChange={(e) => setSubject(e.target.value)} />
+            <Label htmlFor="field-subject">Subject</Label>
+            <Input id="field-subject" placeholder="Brief one-line summary" value={subject} onChange={(e) => setSubject(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label>Description</Label>
-            <Textarea placeholder="Describe your issue in detail..." value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-[110px]" />
+            <Label htmlFor="field-description">Description</Label>
+            <Textarea id="field-description" placeholder="Describe your issue in detail..." value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-[110px]" />
           </div>
         </div>
         <DialogFooter>

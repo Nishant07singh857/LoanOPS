@@ -132,25 +132,25 @@ export default function AgentsPage() {
         <StaggerItem>
           <Card className="shadow-premium"><CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Active Agents</p>
-            <p className="text-2xl font-bold tabular-nums">{agents.filter((a) => a.isActive).length}</p>
+            <p className="text-2xl font-bold tabular-nums">{isLoading || isError ? '—' : (agents.filter((a) => a.isActive).length)}</p>
           </CardContent></Card>
         </StaggerItem>
         <StaggerItem>
           <Card className="shadow-premium"><CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Total Collected</p>
-            <p className="text-2xl font-bold tabular-nums text-success-text">{formatPaiseToINRShort(totalCollection)}</p>
+            <p className="text-2xl font-bold tabular-nums text-success-text">{isLoading || isError ? '—' : (formatPaiseToINRShort(totalCollection))}</p>
           </CardContent></Card>
         </StaggerItem>
         <StaggerItem>
           <Card className="shadow-premium"><CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Avg Success Rate</p>
-            <p className="text-2xl font-bold tabular-nums">{avgSuccess.toFixed(1)}%</p>
+            <p className="text-2xl font-bold tabular-nums">{isLoading || isError ? '—' : `${avgSuccess.toFixed(1)}%`}</p>
           </CardContent></Card>
         </StaggerItem>
         <StaggerItem>
           <Card className="shadow-premium"><CardContent className="p-4">
             <p className="text-xs text-muted-foreground">PTP Fulfillment</p>
-            <p className="text-2xl font-bold tabular-nums">{ptpFulfillmentPct}%</p>
+            <p className="text-2xl font-bold tabular-nums">{isLoading || isError ? '—' : `${ptpFulfillmentPct}%`}</p>
           </CardContent></Card>
         </StaggerItem>
       </StaggerContainer>

@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { copyText } from '@/lib/copy-text'
 import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -137,8 +138,7 @@ export default function QrLinksPage() {
   }
 
   const copyLink = (link: string) => {
-    if (navigator.clipboard) navigator.clipboard.writeText(link)
-    toast.success('Link copied', { description: link })
+    void copyText(link)
   }
 
   const downloadQrSvg = () => {
@@ -164,7 +164,7 @@ export default function QrLinksPage() {
   const revokeMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/owner/qr-links/${id}/revoke`, {}),
     onSuccess: () => {
-      toast.error('Link revoked', { description: 'The candidate can no longer use this link.' })
+      toast.warning('Link revoked', { description: 'The candidate can no longer use this link.' })
       queryClient.invalidateQueries({ queryKey: ['owner-qr-links'] })
     },
     onError: (err: Error) => toast.error('Failed to revoke link', { description: err.message }),
@@ -200,10 +200,10 @@ export default function QrLinksPage() {
       />
 
       <StaggerContainer className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Active Links</p><p className="text-2xl font-bold tabular-nums text-success-text">{links.filter((l) => !l.isRevoked && !l.isUsed && !isExpired(l.expiresAt)).length}</p></CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Used</p><p className="text-2xl font-bold tabular-nums">{links.filter((l) => l.isUsed).length}</p></CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Revoked</p><p className="text-2xl font-bold tabular-nums text-destructive-text">{links.filter((l) => l.isRevoked).length}</p></CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total Generated</p><p className="text-2xl font-bold tabular-nums">{links.length}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Active Links</p><p className="text-2xl font-bold tabular-nums text-success-text">{isLoading || isError ? '—' : (links.filter((l) => !l.isRevoked && !l.isUsed && !isExpired(l.expiresAt)).length)}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Used</p><p className="text-2xl font-bold tabular-nums">{isLoading || isError ? '—' : (links.filter((l) => l.isUsed).length)}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Revoked</p><p className="text-2xl font-bold tabular-nums text-destructive-text">{isLoading || isError ? '—' : (links.filter((l) => l.isRevoked).length)}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total Generated</p><p className="text-2xl font-bold tabular-nums">{isLoading || isError ? '—' : (links.length)}</p></CardContent></Card></StaggerItem>
       </StaggerContainer>
 
       <FadeIn>
@@ -426,9 +426,9 @@ export default function QrLinksPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label>Frequency</Label>
+                <Label htmlFor="field-frequency">Frequency</Label>
                 <Select value={preFreq} onValueChange={(v) => setPreFreq(v as RepaymentFrequency)}>
-                  <SelectTrigger className="w-full h-11 mt-1"><SelectValue placeholder="Select frequency" /></SelectTrigger>
+                  <SelectTrigger id="field-frequency" className="w-full h-11 mt-1"><SelectValue placeholder="Select frequency" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="DAILY">Daily</SelectItem>
                     <SelectItem value="WEEKLY">Weekly</SelectItem>

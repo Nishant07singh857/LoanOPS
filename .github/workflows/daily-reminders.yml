@@ -21,10 +21,10 @@ name: Daily overdue sweep + auto reminders (production)
 # the step is SKIPPED on a dry run rather than run live. Scheduled runs
 # carry no inputs and always run live.
 #
-# Heartbeat URLs (HEARTBEAT_MARK_OVERDUE_URL / HEARTBEAT_REMINDERS_URL)
-# are deliberately left unset: the ping helper is a no-op without them.
-# Set them as repository secrets/variables later if a heartbeat monitor
-# is adopted; never hardcode a URL here.
+# Heartbeat URLs and WhatsApp credentials are passed from repository
+# secrets below; when a secret is unset the value is empty, the ping
+# helper no-ops, and reminders take the manual wa.me-task branch.
+# Never hardcode a URL or token here.
 on:
   schedule:
     - cron: '45 3 * * *'
@@ -58,6 +58,7 @@ jobs:
           PII_ENCRYPTION_KEY: ${{ secrets.PII_ENCRYPTION_KEY }}
           AADHAAR_HASH_PEPPER: ${{ secrets.AADHAAR_HASH_PEPPER }}
           NEXT_PUBLIC_APP_URL: https://loanops.vercel.app
+          HEARTBEAT_MARK_OVERDUE_URL: ${{ secrets.HEARTBEAT_MARK_OVERDUE_URL }}
         run: npx tsx scripts/mark-overdue.ts
       - name: Send auto reminders
         env:
@@ -70,6 +71,9 @@ jobs:
           # builds borrower portal links from NEXT_PUBLIC_APP_URL, so it
           # must be the live domain or reminder links point nowhere.
           NEXT_PUBLIC_APP_URL: https://loanops.vercel.app
+          HEARTBEAT_REMINDERS_URL: ${{ secrets.HEARTBEAT_REMINDERS_URL }}
+          WHATSAPP_API_TOKEN: ${{ secrets.WHATSAPP_API_TOKEN }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             echo "DRY RUN — send-reminders --dry-run (nothing will be written or sent)"

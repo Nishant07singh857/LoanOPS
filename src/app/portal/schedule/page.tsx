@@ -160,7 +160,7 @@ export default function SchedulePage() {
                   <Clock className="h-6 w-6" />
                 </div>
                 <div>
-                  <p className="text-xs text-amber-600 dark:text-amber-400 uppercase tracking-wider font-semibold">Next Due</p>
+                  <p className="text-xs text-warning-text uppercase tracking-wider font-semibold">Next Due</p>
                   <p className="text-2xl sm:text-3xl font-bold mt-0.5 tabular-nums">
                     {formatPaiseToINR(Math.max(0, Number(nextDue.totalDue) - Number(nextDue.paidAmount || 0)))}
                   </p>

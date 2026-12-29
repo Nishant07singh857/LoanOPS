@@ -8,7 +8,12 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto table-scroll"
+      // Keyboard users must be able to scroll wide tables too:
+      // focusable region with a visible focus ring.
+      tabIndex={0}
+      role="region"
+      aria-label="Scrollable table"
+      className="relative w-full overflow-x-auto table-scroll focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
     >
       <table
         data-slot="table"

@@ -20,7 +20,8 @@ function test(name: string, fn: () => void | Promise<void>) {
 }
 
 const RANGE = { from: '2026-11-05', to: '2026-12-05' }
-const NOW = new Date('2026-12-05T14:30:00')
+// 09:00 UTC = 14:30 IST — filenames/stamps are Asia/Kolkata wall time
+const NOW = new Date('2026-12-05T09:00:00.000Z')
 
 async function roundTrip(type: string, data: any): Promise<ExcelJS.Worksheet> {
   const def = REPORT_XLSX_DEFINITIONS[type]
@@ -235,6 +236,16 @@ test('filename carries report slug, applied date range and a sanitised timestamp
   assert.ok(!/\s/.test(name))
   const allTime = reportXlsxFilename(REPORT_XLSX_DEFINITIONS.ptps, { from: null, to: null }, NOW)
   assert.equal(allTime, 'ptps-report-all-time-to-all-time-20261205-1430.xlsx')
+  // One-sided ranges keep the honest bound label
+  assert.equal(
+    reportXlsxFilename(REPORT_XLSX_DEFINITIONS.loans, { from: '2026-11-05', to: null }, NOW),
+    'loans-report-2026-11-05-to-all-time-20261205-1430.xlsx',
+  )
+  // 20:00 UTC is 01:30 IST next day — filename date rolls to IST
+  assert.equal(
+    ledgerXlsxFilename(new Date('2026-12-05T20:00:00.000Z')),
+    'ledger-20261206-0130.xlsx',
+  )
 })
 
 test('every UI report type has an xlsx definition with an Excel-safe sheet name', () => {

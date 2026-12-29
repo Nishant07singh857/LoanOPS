@@ -158,13 +158,14 @@
   --success-foreground: oklch(0.12 0.01 240);
   --warning: oklch(0.80 0.15 85);
   --warning-foreground: oklch(0.18 0.05 85);
-  /* Dark surfaces: the semantic fills already clear 4.5:1 as text
-     (warning 10.76:1, success 6.69:1, info 6.19:1, destructive
-     5.71:1 on --background), so text shades match the fills. */
-  --warning-text: oklch(0.80 0.15 85);
-  --success-text: oklch(0.65 0.15 152);
-  --info-text: oklch(0.65 0.16 260);
-  --destructive-text: oklch(0.65 0.20 25);
+  /* Dark surfaces: fills clear 4.5:1 as text on the card, but NOT on
+     their own 15% badge tint (warning 4.32, success 3.56, info 3.43,
+     destructive 3.29) — text shades are lightened until the tint
+     pairing also clears 4.5:1. */
+  --warning-text: oklch(0.84 0.15 85);
+  --success-text: oklch(0.74 0.15 152);
+  --info-text: oklch(0.75 0.16 260);
+  --destructive-text: oklch(0.79 0.20 25);
   --info: oklch(0.65 0.16 260);
   --info-foreground: oklch(0.12 0.01 240);
   

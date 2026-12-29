@@ -110,7 +110,7 @@ export default function AgentPtpPage() {
   const breakMutation = useMutation({
     mutationFn: (id: string) => api.post(`/api/agent/ptp/${id}/break`),
     onSuccess: () => {
-      toast.error('PTP marked broken')
+      toast.warning('PTP marked broken')
       queryClient.invalidateQueries({ queryKey: ['agent-ptp'] })
       queryClient.invalidateQueries({ queryKey: ['agent-dashboard'] })
     },
@@ -329,7 +329,11 @@ function NewPtpDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
             if (loan.loanNumber) setLoanNumber(loan.loanNumber)
           }
         })
-        .catch(() => {})
+        .catch((err: Error) => {
+          if (activeFetchCandidateRef.current === v) {
+            toast.error('Could not load loan details', { description: err.message })
+          }
+        })
         .finally(() => {
           if (activeFetchCandidateRef.current === v) {
             setLoadingLoan(false)
@@ -356,9 +360,9 @@ function NewPtpDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
         <div className="space-y-3">
           {candidatesError && <QueryError compact title="Could not load candidates" onRetry={() => refetchCandidates()} />}
           <div className="space-y-1.5">
-            <Label>Candidate</Label>
+            <Label htmlFor="field-candidate">Candidate</Label>
             <Select value={candidateId} onValueChange={onCandidateChange}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
+              <SelectTrigger id="field-candidate" className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
               <SelectContent>
                 {candidates.map((c) => (
                   <SelectItem key={c.id} value={c.id}>{c.fullName} · {c.mobile}</SelectItem>
@@ -367,9 +371,9 @@ function NewPtpDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Loan</Label>
+            <Label htmlFor="field-loan">Loan</Label>
             <div className="relative">
-              <Input
+              <Input id="field-loan"
                 value={loadingLoan ? 'Resolving active loan...' : (loanNumber || '—')}
                 readOnly
                 className="bg-muted/30 font-mono text-base md:text-xs"
@@ -381,17 +385,17 @@ function NewPtpDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v:
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Amount (₹)</Label>
-              <Input placeholder="e.g. 5000" value={amount} onChange={(e) => setAmount(e.target.value)} type="text" inputMode="decimal" />
+              <Label htmlFor="field-amount">Amount (₹)</Label>
+              <Input id="field-amount" placeholder="e.g. 5000" value={amount} onChange={(e) => setAmount(e.target.value)} type="text" inputMode="decimal" />
             </div>
             <div className="space-y-1.5">
-              <Label>Promise Date</Label>
-              <Input type="date" value={promiseDate} onChange={(e) => setPromiseDate(e.target.value)} />
+              <Label htmlFor="field-promise-date">Promise Date</Label>
+              <Input id="field-promise-date" type="date" value={promiseDate} onChange={(e) => setPromiseDate(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label>Notes</Label>
-            <Textarea placeholder="e.g. will pay after shop revenue comes in" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Label htmlFor="field-notes">Notes</Label>
+            <Textarea id="field-notes" placeholder="e.g. will pay after shop revenue comes in" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
         </div>
         <DialogFooter>

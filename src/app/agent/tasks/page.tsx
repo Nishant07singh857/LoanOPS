@@ -553,8 +553,8 @@ function TaskCollectCashDialog({ task, onClose }: { task: TaskRow | null; onClos
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Amount Collected (₹)</Label>
-                <Input
+                <Label htmlFor="field-amount-collected">Amount Collected (₹)</Label>
+                <Input id="field-amount-collected"
                   type="number"
                   min="1"
                   max={totalOutstandingPaise > 0 ? totalOutstandingPaise / 100 : undefined}
@@ -569,14 +569,14 @@ function TaskCollectCashDialog({ task, onClose }: { task: TaskRow | null; onClos
                 )}
               </div>
               <div className="space-y-1.5">
-                <Label>Collection Date</Label>
-                <Input type="date" value={collectionDate} onChange={(e) => setCollectionDate(e.target.value)} />
+                <Label htmlFor="field-collection-date">Collection Date</Label>
+                <Input id="field-collection-date" type="date" value={collectionDate} onChange={(e) => setCollectionDate(e.target.value)} />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label>Note (optional)</Label>
-              <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Collected cash during follow-up visit" />
+              <Label htmlFor="field-note-optional">Note (optional)</Label>
+              <Textarea id="field-note-optional" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Collected cash during follow-up visit" />
             </div>
 
             <div className="space-y-1.5">
@@ -648,7 +648,11 @@ function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
           const loan = res.loans?.find((l) => l.status === 'ACTIVE') ?? res.loans?.[0]
           if (loan) setLoanId(loan.id)
         })
-        .catch(() => {})
+        .catch((err: Error) => {
+          if (activeFetchCandidateRef.current === v) {
+            toast.error('Could not load loan details', { description: err.message })
+          }
+        })
         .finally(() => {
           if (activeFetchCandidateRef.current === v) setLoadingLoan(false)
         })
@@ -704,9 +708,9 @@ function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
         <div className="space-y-3">
           {candidatesError && <QueryError compact title="Could not load candidates" onRetry={() => refetchCandidates()} />}
           <div className="space-y-1.5">
-            <Label>Candidate</Label>
+            <Label htmlFor="field-candidate">Candidate</Label>
             <Select value={candidateId} onValueChange={onCandidateChange}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
+              <SelectTrigger id="field-candidate" className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
               <SelectContent>
                 {candidates.map((c) => (
                   <SelectItem key={c.id} value={c.id}>{c.fullName} · {c.mobile}</SelectItem>
@@ -715,23 +719,23 @@ function NewTaskDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Task Title</Label>
-            <Input placeholder="e.g. Installment reminder call" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <Label htmlFor="field-task-title">Task Title</Label>
+            <Input id="field-task-title" placeholder="e.g. Installment reminder call" value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Amount (₹)</Label>
-              <Input placeholder="e.g. 7,425" value={amount} onChange={(e) => setAmount(e.target.value)} type="text" inputMode="decimal" />
+              <Label htmlFor="field-amount">Amount (₹)</Label>
+              <Input id="field-amount" placeholder="e.g. 7,425" value={amount} onChange={(e) => setAmount(e.target.value)} type="text" inputMode="decimal" />
             </div>
             <div className="space-y-1.5">
-              <Label>Due Date</Label>
-              <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <Label htmlFor="field-due-date">Due Date</Label>
+              <Input id="field-due-date" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label>Priority</Label>
+            <Label htmlFor="field-priority">Priority</Label>
             <Select value={priority} onValueChange={setPriority}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="field-priority" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="LOW">Low</SelectItem>
                 <SelectItem value="MEDIUM">Medium</SelectItem>

@@ -386,7 +386,7 @@ function BroadcastForm() {
       {isError && <QueryError compact title="Could not load candidates" onRetry={() => refetch()} />}
       <div className="space-y-1.5">
         <Label>Candidates ({selected.length} selected)</Label>
-        <ScrollArea className="h-[220px] rounded-xl border border-border p-2">
+        <ScrollArea role="group" aria-label="Candidates" className="h-[220px] rounded-xl border border-border p-2">
           <div className="space-y-1.5 pr-2">
             {candidates.map((c) => (
               <label

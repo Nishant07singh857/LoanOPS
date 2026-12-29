@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { copyText } from '@/lib/copy-text'
 import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
@@ -27,7 +28,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { api } from '@/lib/api-client'
 import { formatPaiseToINR, formatBpsToPercent } from '@/lib/money'
 import { summarizeApplication } from '@/lib/application-summary'
-import { cn } from '@/lib/utils'
+import {cn, maskAadhaar, maskPan, maskBankAccount} from '@/lib/utils'
 
 type ActionKind = 'APPROVE' | 'REJECT' | 'REQUEST_INFO'
 
@@ -85,27 +86,6 @@ interface ApplicationDetail {
   qrLink?: { id: string; token: string; isRevoked: boolean; expiresAt: string | null } | null
 }
 
-function maskAadhaar(val?: string | null) {
-  if (!val) return '—'
-  const clean = val.replace(/\s|-/g, '')
-  if (clean.length < 4) return 'XXXX-XXXX'
-  return `XXXX-XXXX-${clean.slice(-4)}`
-}
-
-function maskPan(val?: string | null) {
-  if (!val) return '—'
-  const clean = val.trim().toUpperCase()
-  if (clean.length >= 10) return `${clean.slice(0, 5)}****${clean.slice(-1)}`
-  if (clean.length > 4) return `••••${clean.slice(-4)}`
-  return '••••••••••'
-}
-
-function maskBankAccount(val?: string | null) {
-  if (!val) return '—'
-  const clean = val.trim()
-  if (clean.length <= 4) return `••••••${clean}`
-  return `••••••${clean.slice(-4)}`
-}
 
 export default function ApplicationDetailPage() {
   const params = useParams<{ id: string }>()
@@ -187,7 +167,7 @@ export default function ApplicationDetailPage() {
     },
     onSuccess: (_data: any, vars) => {
       if (vars.kind === 'APPROVE') toast.success('Application approved', { description: `${app?.applicationNumber} marked APPROVED. Loan ready for disbursement.` })
-      if (vars.kind === 'REJECT') toast.error('Application rejected', { description: `${app?.applicationNumber} marked REJECTED.` })
+      if (vars.kind === 'REJECT') toast.warning('Application rejected', { description: `${app?.applicationNumber} marked REJECTED.` })
       if (vars.kind === 'REQUEST_INFO') toast.info('Information requested', { description: `Notification sent to ${app?.candidate.fullName}.` })
       queryClient.invalidateQueries({ queryKey: ['owner-application', params.id] })
       queryClient.invalidateQueries({ queryKey: ['owner-applications'] })
@@ -354,10 +334,7 @@ export default function ApplicationDetailPage() {
                     <div className="bg-background border rounded px-3 py-2 text-sm flex-1 truncate font-mono">
                       {`${origin}/apply/${app.qrLink?.token}`}
                     </div>
-                    <Button variant="secondary" className="min-h-[44px] sm:min-h-9" onClick={() => {
-                      navigator.clipboard.writeText(`${origin}/apply/${app.qrLink?.token}`)
-                      toast.success('Link copied')
-                    }}>Copy</Button>
+                    <Button variant="secondary" className="min-h-[44px] sm:min-h-9" onClick={() => copyText(`${origin}/apply/${app.qrLink?.token}`)}>Copy</Button>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 mt-6 pt-4 border-t w-full max-w-md justify-center">
                     <Button variant="outline" size="sm" className="min-h-[44px] sm:min-h-8" onClick={() => qrRegenerate.mutate()} disabled={qrRegenerate.isPending || app.qrLink?.isRevoked}>

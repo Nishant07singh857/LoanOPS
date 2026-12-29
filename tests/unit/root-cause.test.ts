@@ -86,6 +86,19 @@ test('status text tokens clear 4.5:1 on white and on their 15% tint', () => {
   }
 })
 
+test('dark status text tokens clear 4.5:1 on card and on their 15% tint', () => {
+  const css = read('src/app/globals.css')
+  const dark = css.slice(css.indexOf('.dark'))
+  const card = token(dark, 'card')
+  for (const base of ['warning', 'success', 'info', 'destructive']) {
+    const text = token(dark, `${base}-text`)
+    const fill = token(dark, base)
+    const tint = fill.map((v, i) => 0.15 * Math.max(0, Math.min(1, v)) + 0.85 * card[i]) as [number, number, number]
+    assert.ok(ratio(text, card) >= 4.5, `dark ${base}-text on card = ${ratio(text, card).toFixed(2)}`)
+    assert.ok(ratio(text, tint) >= 4.5, `dark ${base}-text on tint = ${ratio(text, tint).toFixed(2)}`)
+  }
+})
+
 test('no page renders semantic fill colours as text', () => {
   const bad = /\btext-(warning|success|info|destructive)(?![-\w])/
   const walk = (dir: string): string[] =>
@@ -171,6 +184,36 @@ test('internal typeface is IBM Plex; admin halo Inter preserved', () => {
   assert.match(read('src/app/admin/layout.tsx'), /Inter/)
 })
 
+test('reports agent filter resolves profile id to user id for collections/ptps', () => {
+  const route = read('src/app/api/owner/reports/route.ts')
+  assert.ok(route.includes('recordedById: agentUserId'), 'collections must filter by resolved user id')
+  assert.ok(route.includes('agentId: agentUserId'), 'ptps must filter by resolved user id')
+  assert.ok(route.includes("type === 'ptp' ? 'ptps'"), 'ptp alias must resolve for Excel too')
+  assert.ok(route.includes('Excel export is available for'), 'xlsx on non-workbook type must 422, not silent JSON')
+})
+
+test('clipboard and masking have single shared implementations', () => {
+  const walk = (dir: string): string[] =>
+    readdirSync(join(root, dir)).flatMap((e) => {
+      const p = join(dir, e)
+      return statSync(join(root, p)).isDirectory() ? walk(p) : [p]
+    })
+  for (const f of walk('src').filter((f) => f.endsWith('.tsx'))) {
+    const src = read(f)
+    assert.ok(!src.includes('navigator.clipboard'), `${f} must use copyText helper`)
+    assert.ok(!/function mask(Aadhaar|Pan|BankAccount)/.test(src), `${f} must import canonical masking`)
+    assert.ok(!src.includes('.catch(() => {})'), `${f} must not swallow fetch errors`)
+  }
+})
+
+test('production env rejects published placeholder secrets', () => {
+  const env = read('src/lib/server/env.ts')
+  assert.ok(env.includes('published example placeholder'), 'placeholder guard present')
+  const example = read('.env.example')
+  assert.ok(example.includes('REPLACE-ME-with-64-hex'), 'example PII key is format-invalid on purpose')
+  assert.ok(example.includes('SENTRY_AUTH_TOKEN'), 'sentry build vars documented')
+})
+
 let passed = 0
 for (const t of tests) {
   try {
@@ -184,3 +227,4 @@ for (const t of tests) {
   }
 }
 console.log(`\nAll ${passed}/${tests.length} root-cause unit tests passed.`)
+

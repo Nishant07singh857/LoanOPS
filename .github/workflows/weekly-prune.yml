@@ -55,6 +55,7 @@ jobs:
           # Empty (scheduled runs, or a blank dispatch input) → the
           # script's 90-day default applies.
           LOG_RETENTION_DAYS: ${{ inputs.retention_days }}
+          HEARTBEAT_PRUNE_URL: ${{ secrets.HEARTBEAT_PRUNE_URL }}
         run: |
           ARGS=""
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
