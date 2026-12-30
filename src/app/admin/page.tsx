@@ -86,9 +86,9 @@ interface RecentPayment {
 }
 
 const alertColor: Record<string, string> = {
-  HIGH: 'bg-destructive text-destructive',
-  MEDIUM: 'bg-warning text-warning',
-  LOW: 'bg-info text-info',
+  HIGH: 'bg-destructive text-destructive-text',
+  MEDIUM: 'bg-warning text-warning-text',
+  LOW: 'bg-info text-info-text',
 }
 
 const activityIcon: Record<string, React.ReactNode> = {
@@ -103,28 +103,28 @@ const activityIcon: Record<string, React.ReactNode> = {
 }
 
 const activityTint: Record<string, string> = {
-  Application: 'bg-info/15 text-info',
+  Application: 'bg-info/15 text-info-text',
   Loan: 'bg-primary/15 text-primary',
-  Payment: 'bg-success/15 text-success',
-  Ptp: 'bg-warning/15 text-warning',
-  Escalation: 'bg-destructive/15 text-destructive',
-  CashCollection: 'bg-warning/15 text-warning',
-  Disbursement: 'bg-success/15 text-success',
+  Payment: 'bg-success/15 text-success-text',
+  Ptp: 'bg-warning/15 text-warning-text',
+  Escalation: 'bg-destructive/15 text-destructive-text',
+  CashCollection: 'bg-warning/15 text-warning-text',
+  Disbursement: 'bg-success/15 text-success-text',
   User: 'bg-muted text-muted-foreground',
-  CREATE: 'bg-info/15 text-info',
-  APPROVE: 'bg-success/15 text-success',
-  REJECT: 'bg-destructive/15 text-destructive',
-  DISBURSE: 'bg-success/15 text-success',
+  CREATE: 'bg-info/15 text-info-text',
+  APPROVE: 'bg-success/15 text-success-text',
+  REJECT: 'bg-destructive/15 text-destructive-text',
+  DISBURSE: 'bg-success/15 text-success-text',
   ALLOCATE: 'bg-primary/15 text-primary',
   LOGIN: 'bg-muted text-muted-foreground',
-  REFUND: 'bg-warning/15 text-warning',
-  CORRECT: 'bg-warning/15 text-warning',
-  PTP_CREATE: 'bg-warning/15 text-warning',
-  PTP_UPDATE: 'bg-warning/15 text-warning',
-  ESCALATE: 'bg-destructive/15 text-destructive',
-  REVOKE: 'bg-warning/15 text-warning',
-  SUBMIT: 'bg-info/15 text-info',
-  VERIFY: 'bg-success/15 text-success',
+  REFUND: 'bg-warning/15 text-warning-text',
+  CORRECT: 'bg-warning/15 text-warning-text',
+  PTP_CREATE: 'bg-warning/15 text-warning-text',
+  PTP_UPDATE: 'bg-warning/15 text-warning-text',
+  ESCALATE: 'bg-destructive/15 text-destructive-text',
+  REVOKE: 'bg-warning/15 text-warning-text',
+  SUBMIT: 'bg-info/15 text-info-text',
+  VERIFY: 'bg-success/15 text-success-text',
 }
 
 function timeAgo(dateStr: string): string {
@@ -148,7 +148,7 @@ function timeAgo(dateStr: string): string {
 function AssignAgentControl({ candidateId, candidateName }: { candidateId: string; candidateName?: string }) {
   const [agentId, setAgentId] = React.useState('')
   const queryClient = useQueryClient()
-  const { data: agentsData } = useQuery({
+  const { data: agentsData, isError: agentsError, refetch: refetchAgents } = useQuery({
     queryKey: ['owner-agents-list'],
     queryFn: () => api.get<{ items: { id: string; name: string; isActive: boolean }[] }>('/api/owner/agents'),
     staleTime: 60 * 1000,
@@ -163,6 +163,15 @@ function AssignAgentControl({ candidateId, candidateName }: { candidateId: strin
     },
     onError: (e: Error) => toast.error('Assignment failed', { description: e.message }),
   })
+
+  if (agentsError) {
+    return (
+      <div className="flex items-center gap-2" role="alert">
+        <span className="text-xs text-destructive-text">Could not load agents.</span>
+        <Button size="sm" variant="outline" className="min-h-[44px] sm:min-h-8" onClick={() => refetchAgents()}>Retry</Button>
+      </div>
+    )
+  }
 
   return (
     <div className="flex items-center gap-2">
@@ -469,7 +478,7 @@ export default function AdminDashboardPage() {
       {kpiError ? (
         <div className={cn(HALO_CARD, 'order-1 lg:order-2 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-destructive/30')}>
           <div className="flex items-center gap-3">
-            <AlertTriangle className="h-5 w-5 text-destructive flex-shrink-0" />
+            <AlertTriangle className="h-5 w-5 text-destructive-text flex-shrink-0" />
             <div>
               <p className="text-sm font-semibold">Failed to load dashboard metrics</p>
               <p className="text-xs text-muted-foreground">Please check your connection and try again.</p>
@@ -623,7 +632,7 @@ export default function AdminDashboardPage() {
                 </div>
               ) : analyticsError ? (
                 <div className="h-full flex flex-col items-center justify-center gap-2 text-center">
-                  <p className="text-sm text-destructive font-medium">Failed to load analytics</p>
+                  <p className="text-sm text-destructive-text font-medium">Failed to load analytics</p>
                   <Button variant="outline" size="sm" onClick={() => refetchAnalytics()} className="min-h-[44px] sm:min-h-9 rounded-full">
                     Retry
                   </Button>
@@ -645,7 +654,7 @@ export default function AdminDashboardPage() {
                 </div>
               ) : analyticsError ? (
                 <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
-                  <p className="text-sm text-destructive font-medium">Failed to load analytics</p>
+                  <p className="text-sm text-destructive-text font-medium">Failed to load analytics</p>
                   <Button variant="outline" size="sm" onClick={() => refetchAnalytics()} className="min-h-[44px] sm:min-h-9 rounded-full">
                     Retry
                   </Button>
@@ -680,7 +689,7 @@ export default function AdminDashboardPage() {
                 </div>
               ) : analyticsError ? (
                 <div className="h-full flex flex-col items-center justify-center gap-2 text-center">
-                  <p className="text-sm text-destructive font-medium">Failed to load analytics</p>
+                  <p className="text-sm text-destructive-text font-medium">Failed to load analytics</p>
                   <Button variant="outline" size="sm" onClick={() => refetchAnalytics()} className="min-h-[44px] sm:min-h-9 rounded-full">
                     Retry
                   </Button>
@@ -729,7 +738,7 @@ export default function AdminDashboardPage() {
                 </div>
               ) : aiError ? (
                 <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
-                  <p className="text-sm text-destructive font-medium">Failed to load risk alerts</p>
+                  <p className="text-sm text-destructive-text font-medium">Failed to load risk alerts</p>
                   <Button variant="outline" size="sm" onClick={() => refetchAi()} className="min-h-[44px] sm:min-h-9 rounded-full">
                     Retry
                   </Button>
@@ -806,7 +815,7 @@ export default function AdminDashboardPage() {
                 </div>
               ) : auditError ? (
                 <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
-                  <p className="text-sm text-destructive font-medium">Failed to load recent activity</p>
+                  <p className="text-sm text-destructive-text font-medium">Failed to load recent activity</p>
                   <Button variant="outline" size="sm" onClick={() => refetchAudit()} className="min-h-[44px] sm:min-h-9 rounded-full">
                     Retry
                   </Button>
@@ -864,7 +873,7 @@ export default function AdminDashboardPage() {
               </div>
             ) : paymentsError ? (
               <div className="py-8 flex flex-col items-center justify-center gap-2 text-center">
-                <p className="text-sm text-destructive font-medium">Failed to load recent collections</p>
+                <p className="text-sm text-destructive-text font-medium">Failed to load recent collections</p>
                 <Button variant="outline" size="sm" onClick={() => refetchPayments()} className="min-h-[44px] sm:min-h-9 rounded-full">
                   Retry
                 </Button>
@@ -904,12 +913,12 @@ export default function AdminDashboardPage() {
           <CardHead title="Operational Snapshot" sub="Workflow counters across teams" />
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mt-4">
             {[
-              { label: 'Apps awaiting review', value: kpis?.appsWaitingReview ?? 0, href: '/admin/applications', tint: 'text-warning' },
-              { label: 'Loans ready for disb.', value: kpis?.loansReadyForDisbursement ?? 0, href: '/admin/loans?status=PENDING_DISBURSEMENT', tint: 'text-info' },
-              { label: 'Payments due today', value: kpis?.paymentsDueToday ?? 0, href: '/admin/payments', tint: 'text-info' },
-              { label: 'PTP due today', value: kpis?.ptpDueToday ?? 0, href: '/admin/collections', tint: 'text-warning' },
-              { label: 'Broken PTPs', value: kpis?.brokenPtp ?? 0, href: '/admin/collections', tint: 'text-destructive' },
-              { label: 'Pending cash verify', value: kpis?.pendingCashVerification ?? 0, href: '/admin/collections', tint: 'text-warning' },
+              { label: 'Apps awaiting review', value: kpis?.appsWaitingReview ?? 0, href: '/admin/applications', tint: 'text-warning-text' },
+              { label: 'Loans ready for disb.', value: kpis?.loansReadyForDisbursement ?? 0, href: '/admin/loans?status=PENDING_DISBURSEMENT', tint: 'text-info-text' },
+              { label: 'Payments due today', value: kpis?.paymentsDueToday ?? 0, href: '/admin/payments', tint: 'text-info-text' },
+              { label: 'PTP due today', value: kpis?.ptpDueToday ?? 0, href: '/admin/collections', tint: 'text-warning-text' },
+              { label: 'Broken PTPs', value: kpis?.brokenPtp ?? 0, href: '/admin/collections', tint: 'text-destructive-text' },
+              { label: 'Pending cash verify', value: kpis?.pendingCashVerification ?? 0, href: '/admin/collections', tint: 'text-warning-text' },
             ].map((s) => (
               <Link
                 key={s.label}

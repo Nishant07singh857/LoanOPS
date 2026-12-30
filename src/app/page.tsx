@@ -66,11 +66,13 @@ const PAGE_DESCRIPTION =
 export const metadata: Metadata = {
   title: { absolute: PAGE_TITLE },
   description: PAGE_DESCRIPTION,
+  alternates: { canonical: '/' },
   openGraph: {
+    url: '/',
     title: PAGE_TITLE,
     description: PAGE_DESCRIPTION,
     type: 'website',
-    locale: 'en_US',
+    locale: 'en_IN',
     siteName: 'LoanOps',
   },
   twitter: {

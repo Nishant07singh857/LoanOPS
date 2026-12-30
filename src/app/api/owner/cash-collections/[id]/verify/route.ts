@@ -12,6 +12,7 @@ import { requireOwner, audit } from '@/lib/server/auth'
 import { apiHandler, success, badRequest, notFound, conflict, validate } from '@/lib/server/api'
 import { verifyCashPayment, reverseCashPayment } from '@/lib/server/payments'
 import { notifyPaymentReceipt } from '@/lib/server/reminders'
+import { formatPaiseToINR } from '@/lib/money'
 
 const schema = z.object({
   action: z.enum(['VERIFY', 'REJECT']),
@@ -49,14 +50,14 @@ export const POST = apiHandler(async (req: NextRequest, { params }: { params: Pr
           userId: cc.recordedById,
           type: 'AI_INSIGHT',
           title: 'Cash collection rejected',
-          message: `Cash collection of ₹${cc.amount / 100} for ${cc.candidate.fullName} (${cc.loan.loanNumber}) was rejected: ${data.rejectionReason}`,
+          message: `Cash collection of ${formatPaiseToINR(cc.amount)} for ${cc.candidate.fullName} (${cc.loan.loanNumber}) was rejected: ${data.rejectionReason}`,
           isRead: false,
           metadata: { cashCollectionId: cc.id },
         },
       })
     }
 
-    await audit(ctx, 'REJECT', 'Payment', cc.id, `Rejected cash collection ₹${cc.amount / 100} for ${cc.candidate.fullName} (${cc.loan.loanNumber}): ${data.rejectionReason}`)
+    await audit(ctx, 'REJECT', 'Payment', cc.id, `Rejected cash collection ${formatPaiseToINR(cc.amount)} for ${cc.candidate.fullName} (${cc.loan.loanNumber}): ${data.rejectionReason}`)
 
     return success({ id: cc.id, status: 'REJECTED', reversed: reversal.reversed })
   }
@@ -69,7 +70,7 @@ export const POST = apiHandler(async (req: NextRequest, { params }: { params: Pr
     verifiedById: ctx.user.id,
   })
 
-  await audit(ctx, 'VERIFY', 'Payment', cc.id, `Verified cash collection ₹${cc.amount / 100} for ${cc.candidate.fullName} (${cc.loan.loanNumber}). Payment ${cc.paymentNumber}, allocated fees=${result.allocatedFees} interest=${result.allocatedInterest} principal=${result.allocatedPrincipal}.`)
+  await audit(ctx, 'VERIFY', 'Payment', cc.id, `Verified cash collection ${formatPaiseToINR(cc.amount)} for ${cc.candidate.fullName} (${cc.loan.loanNumber}). Payment ${cc.paymentNumber}, allocated fees=${result.allocatedFees} paise, interest=${result.allocatedInterest} paise, principal=${result.allocatedPrincipal} paise.`)
 
   // Receipt notification to the borrower (portal + WhatsApp). Success
   // path only — never on collect, never on reject. Idempotent per

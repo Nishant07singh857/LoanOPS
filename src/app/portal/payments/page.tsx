@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -13,13 +14,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
-import { formatPaiseToINR, pluralize } from '@/lib/money'
+import { formatPaiseToINR, formatPaiseToPlain, pluralize } from '@/lib/money'
 import { openWhatsApp } from '@/lib/whatsapp'
 import { useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
@@ -77,23 +79,18 @@ interface PaymentRow {
   allocatedAt?: string | null
 }
 
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
 export default function PaymentsPage() {
   const { user } = useSession()
   const candidateName = user?.name || 'Candidate'
   const [payOpen, setPayOpen] = React.useState(false)
 
-  const { data: loan } = useQuery({
+  const { data: loan, isError: loanError, refetch: refetchLoan } = useQuery({
     queryKey: ['candidate-loan'],
     queryFn: () => api.get<CandidateLoan>('/api/candidate/loan'),
     retry: false,
   })
 
-  const { data: paymentsData, isLoading } = useQuery({
+  const { data: paymentsData, isLoading, isError: paymentsError, refetch: refetchPayments } = useQuery({
     queryKey: ['candidate-payments'],
     queryFn: () => api.get<{ items: PaymentRow[]; total: number }>('/api/candidate/payments?pageSize=100'),
   })
@@ -110,7 +107,7 @@ export default function PaymentsPage() {
       toast.error('No agent assigned yet', { description: 'Please raise a support request and the lender will assign an agent.' })
       return
     }
-    const amountFormatted = (Number(nextInstallmentAmount) / 100).toLocaleString('en-IN')
+    const amountFormatted = formatPaiseToPlain(Number(nextInstallmentAmount))
     const msg = `Hello ${agentName}, I would like to schedule a cash pickup of ₹${amountFormatted} for my loan ${loan?.loanNumber ?? ''} (Installment #${nextDue?.installmentNumber ?? '—'}). - ${candidateName}`
     openWhatsApp(agentPhone, msg)
     toast.success('WhatsApp opened', { description: `Pickup request drafted for ${agentName}.` })
@@ -124,7 +121,9 @@ export default function PaymentsPage() {
         icon={<Banknote className="h-5 w-5" />}
       />
 
-      {loan && loan.loanNumber ? (
+      {loanError ? (
+        <Card className="shadow-premium"><CardContent><QueryError title="Could not load your next installment" onRetry={() => refetchLoan()} /></CardContent></Card>
+      ) : loan && loan.loanNumber ? (
         <FadeIn>
           <Card className="shadow-premium overflow-hidden border-amber-400/30 bg-amber-500/10">
             <CardContent className="p-4 sm:p-6">
@@ -147,12 +146,12 @@ export default function PaymentsPage() {
                       size="lg"
                       variant="outline"
                       onClick={handleWhatsAppPickup}
-                      className="min-h-[44px] text-info border-info/40 hover:bg-info/10"
+                      className="min-h-[44px] text-info-text border-info/40 hover:bg-info/10"
                     >
                       <MessageCircle className="h-4 w-4" /> WhatsApp Agent
                     </Button>
                   ) : (
-                    <Button asChild size="lg" variant="outline" className="min-h-[44px] text-info border-info/40 hover:bg-info/10">
+                    <Button asChild size="lg" variant="outline" className="min-h-[44px] text-info-text border-info/40 hover:bg-info/10">
                       <Link href="/portal/support">
                         <MessageCircle className="h-4 w-4" /> No agent assigned yet — Contact Support
                       </Link>
@@ -183,12 +182,14 @@ export default function PaymentsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              {lastPayment ? (
+              {paymentsError ? (
+                <QueryError title="Could not load payment allocation" onRetry={() => refetchPayments()} />
+              ) : lastPayment ? (
                 <>
                   <AllocRow label="Total Paid" amount={Number(lastPayment.amount)} highlight />
                   <AllocRow label="Towards Principal" amount={Number(lastPayment.allocatedPrincipal)} icon={<Wallet className="h-4 w-4" />} tint="text-primary" />
-                  <AllocRow label="Towards Interest" amount={Number(lastPayment.allocatedInterest)} icon={<Banknote className="h-4 w-4" />} tint="text-info" />
-                  <AllocRow label="Towards Fees" amount={Number(lastPayment.allocatedFees)} icon={<Receipt className="h-4 w-4" />} tint="text-warning" />
+                  <AllocRow label="Towards Interest" amount={Number(lastPayment.allocatedInterest)} icon={<Banknote className="h-4 w-4" />} tint="text-info-text" />
+                  <AllocRow label="Towards Fees" amount={Number(lastPayment.allocatedFees)} icon={<Receipt className="h-4 w-4" />} tint="text-warning-text" />
                   <div className="pt-2 mt-2 border-t border-border flex items-center justify-between gap-2">
                     <p className="text-[11px] text-muted-foreground">Allocation: Fees → Interest → Principal</p>
                     <Button asChild size="sm" variant="ghost" className="h-7 text-xs">
@@ -215,7 +216,7 @@ export default function PaymentsPage() {
                   </div>
                   <div>
                     <CardTitle className="text-base">Payment History</CardTitle>
-                    <CardDescription className="text-xs">{pluralize(payments.length, 'payment')}</CardDescription>
+                    <CardDescription className="text-xs">{paymentsError ? 'Could not load' : pluralize(payments.length, 'payment')}</CardDescription>
                   </div>
                 </div>
                 <Button asChild variant="ghost" size="sm">
@@ -228,6 +229,8 @@ export default function PaymentsPage() {
                 <div className="space-y-3">
                   {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
                 </div>
+              ) : paymentsError ? (
+                <QueryError title="Could not load payment history" onRetry={() => refetchPayments()} />
               ) : payments.length === 0 ? (
                 <EmptyState icon={<Receipt className="h-6 w-6" />} title="No payments yet" description="Your payment history will appear here once cash is collected by your agent." />
               ) : (
@@ -238,7 +241,7 @@ export default function PaymentsPage() {
                       <StaggerItem key={p.id}>
                         <div className="rounded-xl border border-border bg-card p-3.5 hover:border-primary/40 hover:shadow-premium transition-all">
                           <div className="flex items-start gap-3">
-                            <div className="h-10 w-10 rounded-xl bg-success/10 text-success flex items-center justify-center flex-shrink-0">
+                            <div className="h-10 w-10 rounded-xl bg-success/10 text-success-text flex items-center justify-center flex-shrink-0">
                               <CheckCircle2 className="h-5 w-5" />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -265,7 +268,7 @@ export default function PaymentsPage() {
                                 <span
                                   className={cn(
                                     'inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full',
-                                    METHOD_BADGE_VARIANT[p.method] === 'warning' ? 'bg-warning/15 text-warning' : 'bg-info/15 text-info'
+                                    METHOD_BADGE_VARIANT[p.method] === 'warning' ? 'bg-warning/15 text-warning-text' : 'bg-info/15 text-info-text'
                                   )}
                                 >
                                   {METHOD_ICON[p.method]} {METHOD_LABEL[p.method] ?? p.method}
@@ -274,11 +277,11 @@ export default function PaymentsPage() {
                               <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-border/60 flex-wrap">
                                 <div className="text-[11px] text-muted-foreground">
                                   {verStatus === 'PENDING_VERIFICATION' ? (
-                                    <span className="text-warning inline-flex items-center gap-1">
+                                    <span className="text-warning-text inline-flex items-center gap-1">
                                       <AlertCircle className="h-3 w-3" /> Cash deposit pending Owner verification
                                     </span>
                                   ) : (
-                                    <span className="text-success inline-flex items-center gap-1">
+                                    <span className="text-success-text inline-flex items-center gap-1">
                                       <ShieldCheck className="h-3 w-3" /> Verified payment
                                     </span>
                                   )}
@@ -355,7 +358,7 @@ function OfflineCashCollectionDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Banknote className="h-5 w-5 text-success" /> Offline Cash Payment / Request Agent Collection
+            <Banknote className="h-5 w-5 text-success-text" /> Offline Cash Payment / Request Agent Collection
           </DialogTitle>
           <DialogDescription>
             {loanNumber ? `${loanNumber} · ` : ''}Installment #{installmentNumber ?? '—'} due {dueDate ? fmtDate(dueDate) : '—'}
@@ -372,7 +375,7 @@ function OfflineCashCollectionDialog({
           </div>
 
           <div className="rounded-xl border border-info/30 bg-info/10 p-3.5 text-xs text-foreground space-y-1.5">
-            <p className="font-semibold text-info flex items-center gap-1.5">
+            <p className="font-semibold text-info-text flex items-center gap-1.5">
               <ShieldCheck className="h-4 w-4 flex-shrink-0" /> How Offline Cash Collection Works
             </p>
             <p className="leading-relaxed text-muted-foreground">

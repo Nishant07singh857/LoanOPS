@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { FileSignature, Plus, Calendar, Eye, CheckCircle2, AlertTriangle, RefreshCw, FileText } from 'lucide-react'
 import { SectionHeading } from '@/components/ui/section-heading'
@@ -45,10 +46,6 @@ This Loan Agreement is entered into between the Lender and **{candidateName}** (
 
 ## 2. Repayment & Disclosures
 The Borrower agrees to repay the Total Amount Payable across **{installments}** {frequency} installments of **{emiAmount}** each. No hidden charges or undisclosed fees apply beyond the schedule above.`
-
-function fmtDate(d: string) {
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
 
 export default function AgreementsPage() {
   const queryClient = useQueryClient()
@@ -128,7 +125,7 @@ export default function AgreementsPage() {
       ) : isError ? (
         <Card className="shadow-premium border-destructive/40">
           <CardContent className="p-6 flex flex-col items-center text-center gap-3">
-            <AlertTriangle className="h-8 w-8 text-destructive" />
+            <AlertTriangle className="h-8 w-8 text-destructive-text" />
             <div>
               <p className="font-semibold text-sm">Failed to load agreement templates</p>
               <p className="text-xs text-muted-foreground mt-0.5">Please check your connection and try again.</p>
@@ -152,7 +149,7 @@ export default function AgreementsPage() {
                 <CardContent className="p-4 sm:p-5">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className={cn('h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0', t.isActive ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground')}>
+                      <div className={cn('h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0', t.isActive ? 'bg-success/15 text-success-text' : 'bg-muted text-muted-foreground')}>
                         <FileSignature className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -244,7 +241,7 @@ export default function AgreementsPage() {
             <DialogTitle>{preview?.name} v{preview?.version}</DialogTitle>
             <DialogDescription>Effective {preview ? fmtDate(preview.effectiveDate) : ''}</DialogDescription>
           </DialogHeader>
-          <div className="rounded-lg bg-success/10 border border-success/20 px-3 py-2 text-xs text-success flex items-center gap-2">
+          <div className="rounded-lg bg-success/10 border border-success/20 px-3 py-2 text-xs text-success-text flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>Transparent Borrower Agreement — Discloses Principal, Interest, EMI, Fees &amp; Total Payable with zero hidden charges.</span>
           </div>

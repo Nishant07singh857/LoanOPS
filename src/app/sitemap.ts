@@ -22,10 +22,11 @@ const PUBLIC_ROUTES: Array<{ path: string; priority: number; changeFrequency: 'w
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000').replace(/\/+$/, '')
-  const lastModified = new Date()
+  // No lastModified: stamping every route with the request time is a
+  // false freshness signal crawlers learn to ignore. Add a real
+  // per-route date here only when a page actually changes.
   return PUBLIC_ROUTES.map(({ path, priority, changeFrequency }) => ({
     url: `${baseUrl}${path}`,
-    lastModified,
     changeFrequency,
     priority,
   }))

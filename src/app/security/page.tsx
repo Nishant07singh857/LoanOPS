@@ -42,11 +42,13 @@ const PAGE_DESCRIPTION =
 export const metadata: Metadata = {
   title: { absolute: PAGE_TITLE },
   description: PAGE_DESCRIPTION,
+  alternates: { canonical: '/security' },
   openGraph: {
+    url: '/security',
     title: PAGE_TITLE,
     description: PAGE_DESCRIPTION,
     type: 'website',
-    locale: 'en_US',
+    locale: 'en_IN',
     siteName: 'LoanOps',
   },
   twitter: {
@@ -141,7 +143,7 @@ const SECURITY_ROWS: Array<{ title: string; desc: string }> = [
   },
   {
     title: 'Your data stays exportable',
-    desc: 'Reports export to CSV. The figures your business runs on are never locked inside the product.',
+    desc: 'Reports export to Excel. The figures your business runs on are never locked inside the product.',
   },
 ]
 

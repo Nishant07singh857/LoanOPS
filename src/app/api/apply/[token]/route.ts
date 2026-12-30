@@ -12,6 +12,7 @@ import { canonicalizeMobile } from '@/lib/mobile'
 import { validateLoanTerms, paiseStringWithinCeiling, MAX_PRINCIPAL_PAISE } from '@/lib/loan-terms'
 import { COMPLIANCE_CONFIG } from '@/lib/compliance-config'
 import { APPLY_REQUIRED_CONSENTS, missingRequiredConsents } from '@/lib/consents'
+import { formatPaiseToINR } from '@/lib/money'
 
 export const dynamic = 'force-dynamic'
 
@@ -510,7 +511,7 @@ export const POST = apiHandler(async (req: NextRequest, { params }: { params: Pr
           userId: o.id,
           type: 'APPLICATION_SUBMITTED',
           title: 'New application submitted',
-          message: `${candidate.fullName} submitted ${application.applicationNumber} for ₹${Number(principalAmount) / 100}.`,
+          message: `${candidate.fullName} submitted ${application.applicationNumber} for ${formatPaiseToINR(principalAmount)}.`,
         },
       })
     }

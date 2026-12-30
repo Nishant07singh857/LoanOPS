@@ -4,6 +4,8 @@ import {
   REPORT_XLSX_DEFINITIONS,
   buildReportWorkbook,
   reportXlsxFilename,
+  buildLedgerWorkbook,
+  ledgerXlsxFilename,
   INR_NUMBER_FORMAT,
 } from '../../src/lib/server/report-xlsx'
 
@@ -18,7 +20,8 @@ function test(name: string, fn: () => void | Promise<void>) {
 }
 
 const RANGE = { from: '2026-11-05', to: '2026-12-05' }
-const NOW = new Date('2026-12-05T14:30:00')
+// 09:00 UTC = 14:30 IST — filenames/stamps are Asia/Kolkata wall time
+const NOW = new Date('2026-12-05T09:00:00.000Z')
 
 async function roundTrip(type: string, data: any): Promise<ExcelJS.Worksheet> {
   const def = REPORT_XLSX_DEFINITIONS[type]
@@ -147,7 +150,7 @@ test('payments sheet mirrors the payments report with typed amount', async () =>
   })
   assert.equal(ws.name, 'Payments Report')
   assert.equal(ws.getCell(4, 4).value, 7437.5)
-  assert.equal(ws.getCell(4, 5).value, 'BANK TRANSFER')
+  assert.equal(ws.getCell(4, 5).value, 'Bank Transfer')
   assert.equal(ws.getCell(4, 6).value, 'Allocated')
   assert.equal(ws.getCell(7, 4).value, 7437.5) // Total Amount under the Amount column
 })
@@ -232,7 +235,17 @@ test('filename carries report slug, applied date range and a sanitised timestamp
   assert.equal(name, 'loans-report-2026-11-05-to-2026-12-05-20261205-1430.xlsx')
   assert.ok(!/\s/.test(name))
   const allTime = reportXlsxFilename(REPORT_XLSX_DEFINITIONS.ptps, { from: null, to: null }, NOW)
-  assert.equal(allTime, 'ptp-report-all-time-to-all-time-20261205-1430.xlsx')
+  assert.equal(allTime, 'ptps-report-all-time-to-all-time-20261205-1430.xlsx')
+  // One-sided ranges keep the honest bound label
+  assert.equal(
+    reportXlsxFilename(REPORT_XLSX_DEFINITIONS.loans, { from: '2026-11-05', to: null }, NOW),
+    'loans-report-2026-11-05-to-all-time-20261205-1430.xlsx',
+  )
+  // 20:00 UTC is 01:30 IST next day — filename date rolls to IST
+  assert.equal(
+    ledgerXlsxFilename(new Date('2026-12-05T20:00:00.000Z')),
+    'ledger-20261206-0130.xlsx',
+  )
 })
 
 test('every UI report type has an xlsx definition with an Excel-safe sheet name', () => {
@@ -242,6 +255,96 @@ test('every UI report type has an xlsx definition with an Excel-safe sheet name'
     assert.ok(def.sheetName.length <= 31)
     assert.ok(!/[\\/?*[\]:]/.test(def.sheetName), 'sheet name must not contain Excel-invalid chars')
   }
+})
+
+
+// ============================================================
+// 4. Ledger workbook (replaced the legacy CSV download)
+// ============================================================
+
+const ledgerData = {
+  items: [
+    {
+      id: 'led-1',
+      entryNumber: 'LED-001',
+      type: 'DISBURSEMENT',
+      debitAccount: 'Loans Receivable',
+      creditAccount: 'Cash',
+      amount: '7500000',
+      description: 'Loan disbursed',
+      reference: 'LON-2024-0892',
+      createdAt: new Date('2026-11-05T00:00:00.000Z'),
+    },
+    {
+      id: 'led-2',
+      entryNumber: 'LED-002',
+      type: 'PAYMENT_PRINCIPAL',
+      debitAccount: 'Cash',
+      creditAccount: 'Loans Receivable',
+      amount: '625000',
+      description: '=SUM(A1:A2) must stay text',
+      reference: 'PAY-001',
+      createdAt: new Date('2026-12-05T00:00:00.000Z'),
+    },
+  ],
+  total: 2,
+  totalAmount: '8125000',
+}
+
+async function ledgerRoundTrip(data: any): Promise<ExcelJS.Worksheet> {
+  const wb = buildLedgerWorkbook(data, NOW)
+  const buf = await wb.xlsx.writeBuffer()
+  const wb2 = new ExcelJS.Workbook()
+  await wb2.xlsx.load(buf as any)
+  const ws = wb2.worksheets[0]
+  assert.ok(ws, 'ledger workbook must contain a worksheet')
+  return ws
+}
+
+test('ledger sheet: name, title, subtitle, headers, brand fill and freeze', async () => {
+  const ws = await ledgerRoundTrip(ledgerData)
+  assert.equal(ws.name, 'Ledger')
+  assert.equal(ws.getCell(1, 1).value, 'Ledger')
+  assert.match(String(ws.getCell(2, 1).value), /2 entries/)
+  const headers = [1, 2, 3, 4, 5, 6, 7, 8].map((c) => ws.getCell(3, c).value)
+  assert.deepEqual(headers, [
+    'Entry Number', 'Type', 'Debit Account', 'Credit Account',
+    'Amount', 'Description', 'Reference', 'Date',
+  ])
+  const fill: any = ws.getCell(3, 1).fill
+  assert.equal(fill?.fgColor?.argb, 'FF0A3D2C')
+  const view: any = ws.views[0]
+  assert.equal(view.state, 'frozen')
+  assert.equal(view.ySplit, 3)
+  assert.equal(ws.getColumn(6).width, 42)
+})
+
+test('ledger sheet: typed money/date cells, title-case type, formula text neutralised', async () => {
+  const ws = await ledgerRoundTrip(ledgerData)
+  assert.equal(ws.getCell(4, 5).value, 75000)
+  assert.equal(ws.getCell(4, 5).numFmt, INR_NUMBER_FORMAT)
+  assert.equal(ws.getCell(5, 2).value, 'Payment Principal')
+  assert.equal(ws.getCell(5, 6).value, "'=SUM(A1:A2) must stay text")
+  const dateCell = ws.getCell(4, 8)
+  assert.ok(dateCell.value instanceof Date, 'ledger date must be a Date cell')
+  assert.equal(dateCell.numFmt, 'dd-mmm-yyyy')
+  const sum = [4, 5].reduce((acc, r) => acc + Number(ws.getCell(r, 5).value), 0)
+  assert.equal(sum, 81250)
+})
+
+test('ledger sheet: bold totals reconcile; empty ledger keeps shape; filename', async () => {
+  const ws = await ledgerRoundTrip(ledgerData)
+  assert.equal(ws.getCell(7, 1).value, 'Total Records')
+  assert.equal(ws.getCell(7, 2).value, 2)
+  assert.equal(ws.getCell(8, 1).value, 'Total Amount')
+  assert.equal(ws.getCell(8, 5).value, 81250)
+  assert.equal(ws.getCell(8, 5).font?.bold, true)
+  const empty = await ledgerRoundTrip({ items: [], total: 0, totalAmount: '0' })
+  assert.equal(empty.getCell(3, 1).value, 'Entry Number')
+  assert.equal(empty.getCell(5, 1).value, 'Total Records')
+  assert.equal(empty.getCell(5, 2).value, 0)
+  assert.equal(empty.getCell(6, 5).value, 0)
+  assert.equal(ledgerXlsxFilename(NOW), 'ledger-20261205-1430.xlsx')
 })
 
 // ============================================================

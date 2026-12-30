@@ -1,6 +1,8 @@
 'use client'
 
 import * as React from 'react'
+import { formatEnumLabel } from '@/lib/status'
+import { formatDateIN as fmtDate, formatDateTimeIN as fmtDateTime } from '@/lib/format-date'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -29,10 +31,10 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
-import { formatPaiseToINR, formatBpsToPercent } from '@/lib/money'
+import {formatPaiseToINR, formatBpsToPercent, formatPaiseToPlain} from '@/lib/money'
 import { openWhatsApp, buildWhatsAppMessage, WHATSAPP_TEMPLATES } from '@/lib/whatsapp'
 import { useSession } from '@/lib/session'
-import { cn } from '@/lib/utils'
+import {cn, maskAadhaar, maskPan, maskBankAccount} from '@/lib/utils'
 
 interface LoanDetail {
   id: string
@@ -137,41 +139,6 @@ interface LoanDetail {
   }>
 }
 
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  const date = new Date(d)
-  if (isNaN(date.getTime())) return '—'
-  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-function fmtDateTime(d?: string | null) {
-  if (!d) return '—'
-  const date = new Date(d)
-  if (isNaN(date.getTime())) return '—'
-  return date.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-}
-
-function maskAadhaar(val?: string | null) {
-  if (!val) return '—'
-  const clean = val.replace(/\s|-/g, '')
-  if (clean.length < 4) return 'XXXX-XXXX'
-  return `XXXX-XXXX-${clean.slice(-4)}`
-}
-
-function maskPan(val?: string | null) {
-  if (!val) return '—'
-  const clean = val.trim().toUpperCase()
-  if (clean.length >= 10) return `${clean.slice(0, 5)}****${clean.slice(-1)}`
-  if (clean.length > 4) return `••••${clean.slice(-4)}`
-  return '••••••••••'
-}
-
-function maskBankAccount(val?: string | null) {
-  if (!val) return '—'
-  const clean = val.trim()
-  if (clean.length <= 4) return `••••••${clean}`
-  return `••••••${clean.slice(-4)}`
-}
 
 export default function LoanDetailPage() {
   const params = useParams<{ id: string }>()
@@ -298,7 +265,7 @@ export default function LoanDetailPage() {
         <Card className="border-destructive/40 bg-destructive/5 shadow-premium">
           <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-destructive">Failed to load loan details</p>
+              <p className="text-sm font-semibold text-destructive-text">Failed to load loan details</p>
               <p className="text-xs text-muted-foreground mt-0.5">The loan could not be found or there was a network error.</p>
             </div>
             <Button variant="outline" size="sm" onClick={() => refetch()} className="min-h-[44px] sm:min-h-8">
@@ -318,7 +285,7 @@ export default function LoanDetailPage() {
     const msg = buildWhatsAppMessage(WHATSAPP_TEMPLATES.PAYMENT_REMINDER, {
       candidateName: loan.candidate.fullName,
       loanNumber: loan.loanNumber,
-      amount: (Number(loan.installmentAmount) / 100).toLocaleString('en-IN'),
+      amount: formatPaiseToPlain(loan.installmentAmount),
       dueDate: nextDue ? fmtDate(nextDue.dueDate) : 'soon',
       orgName: user?.organizationName,
     })
@@ -383,7 +350,7 @@ export default function LoanDetailPage() {
               </div>
               <div className="flex flex-wrap gap-6 sm:gap-10">
                 <div><p className="text-xs text-muted-foreground">Collected</p><p className="text-base font-semibold tabular-nums">{formatPaiseToINR(Number(loan.totalCollected))}</p></div>
-                <div><p className="text-xs text-muted-foreground">Next due</p><p className={cn('text-base font-semibold', overdue ? 'text-destructive' : '')}>{fmtDate(loan.schedule.find((s) => s.status !== 'PAID' && s.status !== 'UPCOMING')?.dueDate ?? null) || '—'}</p></div>
+                <div><p className="text-xs text-muted-foreground">Next due</p><p className={cn('text-base font-semibold', overdue ? 'text-destructive-text' : '')}>{fmtDate(loan.schedule.find((s) => s.status !== 'PAID' && s.status !== 'UPCOMING')?.dueDate ?? null) || '—'}</p></div>
                 <div className="hidden sm:block"><p className="text-xs text-muted-foreground">Disbursed</p><p className="text-base font-semibold">{fmtDate(loan.disbursedAt)}</p></div>
               </div>
             </div>
@@ -555,7 +522,7 @@ export default function LoanDetailPage() {
                       {loan.payments.map((p) => (
                         <TableRow key={p.id}>
                           <TableCell className="pl-6 font-mono">{p.paymentNumber}</TableCell>
-                          <TableCell><span className="inline-flex rounded-md bg-muted px-2 py-0.5 text-xs font-medium">{p.method.replace(/_/g, ' ')}</span></TableCell>
+                          <TableCell><span className="inline-flex rounded-md bg-muted px-2 py-0.5 text-xs font-medium">{formatEnumLabel(p.method)}</span></TableCell>
                           <TableCell className="text-sm">{fmtDate(p.createdAt)}</TableCell>
                           <TableCell className="text-right tabular-nums">{formatPaiseToINR(Number(p.amount))}</TableCell>
                           <TableCell><StatusBadge variant={p.status}>{formatStatus(p.status)}</StatusBadge></TableCell>

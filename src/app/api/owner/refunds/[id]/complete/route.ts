@@ -19,6 +19,7 @@ import { db } from '@/lib/db'
 import { requireOwner, audit } from '@/lib/server/auth'
 import { apiHandler, success, notFound, conflict, badRequest } from '@/lib/server/api'
 import { postReversal, postLedger, ACCOUNTS } from '@/lib/server/ledger'
+import { formatPaiseToINR } from '@/lib/money'
 
 export const POST = apiHandler(async (req: NextRequest, { params }: { params: Promise<{ id: string }> }) => {
   const ctx = await requireOwner()
@@ -262,7 +263,7 @@ export const POST = apiHandler(async (req: NextRequest, { params }: { params: Pr
             candidateId: candidate.id,
             type: 'PAYMENT_CONFIRMATION',
             title: 'Refund processed',
-            message: `Refund of ₹${refund.amount / 100} for loan ${refund.loan.loanNumber} has been processed.`,
+            message: `Refund of ${formatPaiseToINR(refund.amount)} for loan ${refund.loan.loanNumber} has been processed.`,
             isRead: false,
             metadata: { refundId: refund.id, loanId: refund.loanId },
           },
@@ -293,7 +294,7 @@ export const POST = apiHandler(async (req: NextRequest, { params }: { params: Pr
     return badRequest('No allocated payment to refund against')
   }
 
-  await audit(ctx, 'REFUND', 'Refund', result.refund.id, `Refund ₹${result.refund.amount / 100} completed for loan ${result.refund.loan.loanNumber} (reversed fees=${result.reversedFees} interest=${result.reversedInterest} principal=${result.reversedPrincipal})`)
+  await audit(ctx, 'REFUND', 'Refund', result.refund.id, `Refund ${formatPaiseToINR(result.refund.amount)} completed for loan ${result.refund.loan.loanNumber} (reversed fees=${result.reversedFees} paise, interest=${result.reversedInterest} paise, principal=${result.reversedPrincipal} paise)`)
 
   return success({ id: result.refund.id, status: 'COMPLETED', processedAt: new Date() })
 })

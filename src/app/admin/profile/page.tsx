@@ -106,7 +106,7 @@ export default function OwnerProfilePage() {
             </div>
             <Button
               variant="outline"
-              className="text-destructive border-destructive/40 hover:bg-destructive/10"
+              className="text-destructive-text border-destructive/40 hover:bg-destructive/10"
               onClick={() => {
                 toast.success('Signed out')
                 setTimeout(() => logout(), 600)

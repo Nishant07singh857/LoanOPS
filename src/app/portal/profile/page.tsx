@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateLongIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -15,6 +16,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { Separator } from '@/components/ui/separator'
 import { FadeIn } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -81,11 +83,6 @@ interface DataRequestsResponse {
   consents: ConsentRecordItem[]
 }
 
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })
-}
-
 export default function ProfilePage() {
   const { user, logout } = useSession()
   const queryClient = useQueryClient()
@@ -95,12 +92,12 @@ export default function ProfilePage() {
   const [exporting, setExporting] = React.useState(false)
   const [showSensitive, setShowSensitive] = React.useState(false)
 
-  const { data: profile, isLoading } = useQuery({
+  const { data: profile, isLoading, isError: profileError, refetch: refetchProfile } = useQuery({
     queryKey: ['candidate-profile'],
     queryFn: () => api.get<Profile>('/api/candidate/profile'),
   })
 
-  const { data: dsrData } = useQuery({
+  const { data: dsrData, isError: dsrError, refetch: refetchDsr } = useQuery({
     queryKey: ['candidate-data-requests'],
     queryFn: () => api.get<DataRequestsResponse>('/api/candidate/data-requests'),
   })
@@ -136,7 +133,11 @@ export default function ProfilePage() {
       await api.post('/api/candidate/data-requests', {
         requestType: 'EXPORT',
         reason: 'Self-service JSON data portability export (DPDP Act Section 11)',
-      }).catch(() => {})
+      }).catch(() => {
+        toast.warning('Export downloaded, but the data-request record could not be saved', {
+          description: 'Please raise a support request so the export is on record.',
+        })
+      })
       queryClient.invalidateQueries({ queryKey: ['candidate-data-requests'] })
 
       const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' })
@@ -172,6 +173,15 @@ export default function ProfilePage() {
       <div className="space-y-6">
         <Skeleton className="h-32 w-full" />
         <Skeleton className="h-48 w-full" />
+      </div>
+    )
+  }
+
+  if (profileError) {
+    return (
+      <div className="space-y-6">
+        <SectionHeading title="My Profile" description="Your personal, KYC, bank and employment details, and your DPDP Act 2023 data rights." icon={<UserCircle className="h-5 w-5" />} />
+        <Card className="shadow-premium"><CardContent><QueryError title="Could not load your profile" onRetry={() => refetchProfile()} /></CardContent></Card>
       </div>
     )
   }
@@ -257,7 +267,7 @@ export default function ProfilePage() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-success/15 text-success flex items-center justify-center">
+                <div className="h-9 w-9 rounded-xl bg-success/15 text-success-text flex items-center justify-center">
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
@@ -289,7 +299,7 @@ export default function ProfilePage() {
               <DetailRow label="Verified On" value={fmtDate(profile?.kyc?.verifiedAt)} icon={<Calendar className="h-4 w-4" />} />
             </dl>
             <div className="rounded-xl bg-info/5 border border-info/15 p-3 mt-4 flex items-start gap-2">
-              <AlertCircle className="h-4 w-4 text-info flex-shrink-0 mt-0.5" />
+              <AlertCircle className="h-4 w-4 text-info-text flex-shrink-0 mt-0.5" />
               <p className="text-[11px] text-muted-foreground">Your sensitive IDs are stored encrypted and masked by default. To update KYC, please contact your agent.</p>
             </div>
           </CardContent>
@@ -302,7 +312,7 @@ export default function ProfilePage() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-xl bg-info/15 text-info flex items-center justify-center">
+                  <div className="h-9 w-9 rounded-xl bg-info/15 text-info-text flex items-center justify-center">
                     <Building2 className="h-5 w-5" />
                   </div>
                   <div>
@@ -338,7 +348,7 @@ export default function ProfilePage() {
           <Card className="shadow-premium h-full">
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-warning/15 text-warning flex items-center justify-center">
+                <div className="h-9 w-9 rounded-xl bg-warning/15 text-warning-text flex items-center justify-center">
                   <Briefcase className="h-5 w-5" />
                 </div>
                 <div>
@@ -410,13 +420,14 @@ export default function ProfilePage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setErasureOpen(true)}
-                className="h-9 text-xs text-destructive border-destructive/30 hover:bg-destructive/10"
+                className="h-9 text-xs text-destructive-text border-destructive/30 hover:bg-destructive/10"
               >
                 <Trash2 className="h-3.5 w-3.5 mr-1.5" />
                 Request Account / Data Erasure
               </Button>
             </div>
 
+            {dsrError && <QueryError compact title="Could not load past data requests" onRetry={() => refetchDsr()} />}
             {dsrData?.requests && dsrData.requests.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-border/50">
                 <p className="text-xs font-semibold text-foreground">Past Data Subject Requests</p>
@@ -454,7 +465,7 @@ export default function ProfilePage() {
             </div>
             <Button
               variant="outline"
-              className="text-destructive border-destructive/40 hover:bg-destructive/10"
+              className="text-destructive-text border-destructive/40 hover:bg-destructive/10"
               onClick={() => {
                 toast.success('Signed out', { description: 'See you soon!' })
                 setTimeout(() => logout(), 600)
@@ -643,7 +654,7 @@ function EditProfileDialog({ open, onOpenChange, profile }: { open: boolean; onO
             </div>
           </div>
           <div className="rounded-xl bg-info/5 border border-info/15 p-3 flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 text-info flex-shrink-0 mt-0.5" />
+            <AlertCircle className="h-4 w-4 text-info-text flex-shrink-0 mt-0.5" />
             <p className="text-[11px] text-muted-foreground">To update Aadhaar, PAN, or bank account number, raise a support request with the KYC category so the team can verify your documents.</p>
           </div>
           <DialogFooter className="gap-2">

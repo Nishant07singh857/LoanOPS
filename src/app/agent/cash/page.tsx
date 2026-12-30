@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateShortIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import {
   Banknote, CheckCircle2, XCircle, Clock, Plus, ShieldCheck,
@@ -16,6 +17,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -79,11 +81,6 @@ interface CandidateRow {
 function isToday(d: Date) {
   const n = new Date()
   return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()
-}
-
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
 }
 
 function fmtTime(t?: string | null) {
@@ -150,7 +147,7 @@ export default function AgentCashPage() {
       {isError && (
         <Card className="border-destructive/30 bg-destructive/5">
           <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-destructive font-medium">Could not load cash collections. Figures below may be incomplete — this is a loading error, not empty data.</p>
+            <p className="text-sm text-destructive-text font-medium">Could not load cash collections. Figures below may be incomplete — this is a loading error, not empty data.</p>
             <Button size="sm" variant="outline" onClick={() => refetch()}>Retry</Button>
           </CardContent>
         </Card>
@@ -161,8 +158,8 @@ export default function AgentCashPage() {
         <Card className="border-warning/30 bg-warning/5">
           <CardContent className="p-3.5">
             <div className="flex items-start gap-2.5">
-              <AlertCircle className="h-4 w-4 text-warning flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-warning">
+              <AlertCircle className="h-4 w-4 text-warning-text flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-warning-text">
                 <span className="font-semibold">Cash-in-Hand Tracking:</span> Collected cash immediately updates the borrower&apos;s repayment schedule and issues a digital receipt. Amounts remain in your Unverified Cash in Hand until physical handover is verified by the Owner.
               </p>
             </div>
@@ -338,7 +335,7 @@ export default function AgentCashPage() {
 
 function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const queryClient = useQueryClient()
-  const { data: candidatesData } = useQuery({
+  const { data: candidatesData, isError: candidatesError, refetch: refetchCandidates } = useQuery({
     queryKey: ['agent-candidates-for-cash'],
     queryFn: () => api.get<{ items: CandidateRow[] }>('/api/agent/candidates?pageSize=100'),
   })
@@ -513,7 +510,11 @@ function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
             }
           }
         })
-        .catch(() => {})
+        .catch((err: Error) => {
+          if (activeFetchCandidateRef.current === v) {
+            toast.error('Could not load loan details', { description: err.message })
+          }
+        })
         .finally(() => {
           if (activeFetchCandidateRef.current === v) setLoadingLoan(false)
         })
@@ -545,17 +546,18 @@ function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Banknote className="h-5 w-5 text-success" /> Collect Cash
+            <Banknote className="h-5 w-5 text-success-text" /> Collect Cash
           </DialogTitle>
           <DialogDescription>
             Capture a cash pickup from a candidate. Schedule updates immediately and a digital receipt is issued.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
+          {candidatesError && <QueryError compact title="Could not load candidates" onRetry={() => refetchCandidates()} />}
           <div className="space-y-1.5">
-            <Label>Candidate</Label>
+            <Label htmlFor="field-candidate">Candidate</Label>
             <Select value={candidateId} onValueChange={onCandidateChange}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
+              <SelectTrigger id="field-candidate" className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
               <SelectContent>
                 {candidates.map((c) => (
                   <SelectItem key={c.id} value={c.id}>{c.fullName} · {c.mobile}</SelectItem>
@@ -564,8 +566,8 @@ function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Loan (auto-selected)</Label>
-            <Input
+            <Label htmlFor="field-loan-auto-selected">Loan (auto-selected)</Label>
+            <Input id="field-loan-auto-selected"
               value={loadingLoan ? 'Resolving active loan...' : (loanNumber || '—')}
               readOnly
               className="bg-muted/30 font-mono text-base md:text-xs"
@@ -623,8 +625,8 @@ function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Amount (₹)</Label>
-              <Input
+              <Label htmlFor="field-amount">Amount (₹)</Label>
+              <Input id="field-amount"
                 placeholder="e.g. 5000"
                 value={amount}
                 onChange={(e) => handleAmountChange(e.target.value)}
@@ -634,24 +636,24 @@ function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
                 step="any"
               />
               {amount && !isAmountValid && totalOutstandingPaise > 0 && (
-                <p className="text-[11px] text-destructive">
+                <p className="text-[11px] text-destructive-text">
                   Must be between ₹1 and {formatPaiseToINR(totalOutstandingPaise)}
                 </p>
               )}
             </div>
             <div className="space-y-1.5">
-              <Label>Installment # (optional)</Label>
-              <Input placeholder="e.g. 2" value={installment} onChange={(e) => setInstallment(e.target.value)} type="number" min="1" />
+              <Label htmlFor="field-installment-optional">Installment # (optional)</Label>
+              <Input id="field-installment-optional" placeholder="e.g. 2" value={installment} onChange={(e) => setInstallment(e.target.value)} type="number" min="1" />
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Collection Date</Label>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Label htmlFor="field-collection-date">Collection Date</Label>
+              <Input id="field-collection-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>Collection Time</Label>
-              <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+              <Label htmlFor="field-collection-time">Collection Time</Label>
+              <Input id="field-collection-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
             </div>
           </div>
           <div className="space-y-1.5">
@@ -672,10 +674,10 @@ function NewCashDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
             </label>
           </div>
           <div className="space-y-1.5">
-            <Label>Notes (optional)</Label>
-            <Textarea placeholder="e.g. collected from shop" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Label htmlFor="field-notes-optional">Notes (optional)</Label>
+            <Textarea id="field-notes-optional" placeholder="e.g. collected from shop" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
-          <div className="rounded-lg bg-warning/5 border border-warning/20 p-2.5 text-[11px] text-warning inline-flex items-center gap-1.5">
+          <div className="rounded-lg bg-warning/5 border border-warning/20 p-2.5 text-[11px] text-warning-text inline-flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5 flex-shrink-0" /> Idempotency-protected · Tracks in Unverified Cash in Hand until Owner verification.
           </div>
         </div>

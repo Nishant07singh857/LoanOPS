@@ -1,6 +1,6 @@
 // Idempotent seed script — creates demo organization, users (with hashed passwords),
 // sample candidates, applications, loans, schedules, agreements, and notifications.
-// All money in paise. Run with: bun run scripts/seed.ts
+// All money in paise. Run with: npm run db:seed
 //
 // Seed account passwords come ONLY from the environment — there are no
 // hardcoded defaults. The operator must set:

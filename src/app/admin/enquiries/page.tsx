@@ -115,10 +115,10 @@ export default function EnquiriesPage() {
 
       {/* KPI strip — skeleton figures while the first fetch is in flight. */}
       <StaggerContainer className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">New</p>{isLoading ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums text-info">{allEnquiries.filter((e) => e.status === 'NEW').length}</p>}</CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Contacted</p>{isLoading ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums text-warning">{allEnquiries.filter((e) => e.status === 'CONTACTED').length}</p>}</CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Closed</p>{isLoading ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums text-success">{allEnquiries.filter((e) => e.status === 'CLOSED').length}</p>}</CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total</p>{isLoading ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums">{allEnquiries.length}</p>}</CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">New</p>{isLoading || isError ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums text-info-text">{allEnquiries.filter((e) => e.status === 'NEW').length}</p>}</CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Contacted</p>{isLoading || isError ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums text-warning-text">{allEnquiries.filter((e) => e.status === 'CONTACTED').length}</p>}</CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Closed</p>{isLoading || isError ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums text-success-text">{allEnquiries.filter((e) => e.status === 'CLOSED').length}</p>}</CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total</p>{isLoading || isError ? <Skeleton className="h-8 w-12 mt-1" /> : <p className="text-2xl font-bold tabular-nums">{allEnquiries.length}</p>}</CardContent></Card></StaggerItem>
       </StaggerContainer>
 
       <FadeIn>
@@ -165,7 +165,7 @@ export default function EnquiriesPage() {
       ) : isError ? (
         <Card className="shadow-premium border-destructive/40">
           <CardContent className="p-6 flex flex-col items-center text-center gap-3">
-            <AlertTriangle className="h-8 w-8 text-destructive" />
+            <AlertTriangle className="h-8 w-8 text-destructive-text" />
             <div>
               <p className="font-semibold text-sm">Failed to load enquiries</p>
               <p className="text-xs text-muted-foreground mt-0.5">Please check your connection and try again.</p>

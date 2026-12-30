@@ -11,12 +11,24 @@ export interface ApiResponse<T> {
   meta?: Record<string, unknown>
 }
 
+function withFirstDetail(message: string, details?: unknown): string {
+  if (!Array.isArray(details) || details.length === 0) return message
+  const first = details[0] as { path?: unknown; message?: unknown } | null
+  const detail = typeof first?.message === 'string' ? first.message : null
+  if (!detail || message.includes(detail)) return message
+  const field = typeof first?.path === 'string' && first.path ? `${first.path}: ` : ''
+  return `${message} — ${field}${detail}`
+}
+
 export class ApiRequestError extends Error {
   code: string
   status: number
   details?: unknown
   constructor(code: string, message: string, status: number, details?: unknown) {
-    super(message)
+    // Field-level validation details must reach the user: every toast
+    // in the app shows err.message, so a bare "Validation failed"
+    // hid which field was wrong. Append the first detail once, here.
+    super(withFirstDetail(message, details))
     this.code = code
     this.status = status
     this.details = details

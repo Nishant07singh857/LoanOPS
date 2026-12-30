@@ -74,7 +74,7 @@ export function EnquiryForm() {
   if (submitted) {
     return (
       <div className="rounded-2xl border border-success/30 bg-success/5 p-6 sm:p-8 text-center" role="status">
-        <CheckCircle2 className="h-10 w-10 text-success mx-auto" />
+        <CheckCircle2 className="h-10 w-10 text-success-text mx-auto" />
         <h3 className="text-lg font-semibold mt-3">Enquiry received</h3>
         <p className="text-sm text-muted-foreground mt-1.5 max-w-md mx-auto">
           Thank you — your enquiry has been recorded and our team will get back to you on the mobile
@@ -98,7 +98,7 @@ export function EnquiryForm() {
     <form onSubmit={onSubmit} className="space-y-4" noValidate={false}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label htmlFor="enquiry-name">Full name</Label>
+          <Label htmlFor="enquiry-name">Full name <span aria-hidden="true" className="text-destructive-text">*</span></Label>
           <Input
             id="enquiry-name"
             name="name"
@@ -113,7 +113,7 @@ export function EnquiryForm() {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="enquiry-mobile">Mobile number</Label>
+          <Label htmlFor="enquiry-mobile">Mobile number <span aria-hidden="true" className="text-destructive-text">*</span></Label>
           <Input
             id="enquiry-mobile"
             name="mobile"
@@ -131,7 +131,7 @@ export function EnquiryForm() {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label htmlFor="enquiry-business">Business / organisation name</Label>
+          <Label htmlFor="enquiry-business">Business / organisation name <span aria-hidden="true" className="text-destructive-text">*</span></Label>
           <Input
             id="enquiry-business"
             name="businessName"
@@ -162,7 +162,7 @@ export function EnquiryForm() {
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="enquiry-message">What do you need?</Label>
+        <Label htmlFor="enquiry-message">What do you need? <span aria-hidden="true" className="text-destructive-text">*</span></Label>
         <Textarea
           id="enquiry-message"
           name="message"
@@ -194,7 +194,7 @@ export function EnquiryForm() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">
+        <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive-text" role="alert">
           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>

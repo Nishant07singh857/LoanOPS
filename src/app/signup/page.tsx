@@ -35,7 +35,7 @@ export default function SignupPage() {
     const cleanName = fullName.trim()
     const cleanMobile = mobile.replace(/\D/g, '').replace(/^91(\d{10})$/, '$1')
 
-    if (cleanName.length < 2 || cleanMobile.length < 10 || cleanMobile.length > 15 || password.length < 10) {
+    if (cleanName.length < 2 || cleanMobile.length !== 10 || password.length < 10) {
       setError('Please fill in all fields correctly (10-digit mobile and a password of at least 10 characters, with uppercase, lowercase and a digit)')
       return
     }
@@ -129,7 +129,7 @@ export default function SignupPage() {
 
               <form onSubmit={submit} className="mt-5 space-y-4" aria-describedby={error ? 'signup-error' : undefined} noValidate>
                 <div className="space-y-1.5">
-                  <Label htmlFor="fullName">Full Name</Label>
+                  <Label htmlFor="fullName">Full Name <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                     <Input
@@ -147,7 +147,7 @@ export default function SignupPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="mobile">Mobile Number</Label>
+                  <Label htmlFor="mobile">Mobile Number <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                   <div className="relative">
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                     <Input
@@ -169,7 +169,7 @@ export default function SignupPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="password">Password</Label>
+                  <Label htmlFor="password">Password <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                     <Input
@@ -198,7 +198,7 @@ export default function SignupPage() {
 
                 {needsClaimCode && (
                   <div className="space-y-1.5 rounded-xl border border-warning/40 bg-warning/10 p-3.5">
-                    <Label htmlFor="claimCode">Claim Code (from your lender/agent)</Label>
+                    <Label htmlFor="claimCode">Claim Code (from your lender/agent) <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                     <Input
                       id="claimCode"
                       value={claimCode}
@@ -275,7 +275,7 @@ export default function SignupPage() {
                     role="alert"
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
-                    className="rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm px-3 py-2"
+                    className="rounded-xl bg-destructive/10 border border-destructive/20 text-destructive-text text-sm px-3 py-2"
                   >
                     {error}
                   </motion.div>

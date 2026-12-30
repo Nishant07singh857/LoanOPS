@@ -1,6 +1,8 @@
 'use client'
 
 import * as React from 'react'
+import { formatEnumLabel } from '@/lib/status'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Scale, CheckCircle2, AlertTriangle, Search,
@@ -50,17 +52,11 @@ interface ReconException {
 }
 
 const typeTint: Record<string, string> = {
-  DUPLICATE_PROVIDER_EVENT: 'bg-warning/15 text-warning',
-  LEDGER_MISMATCH: 'bg-destructive/15 text-destructive',
-  MISSING_LEDGER: 'bg-destructive/15 text-destructive',
-  AMOUNT_MISMATCH: 'bg-warning/15 text-warning',
-  UNMATCHED: 'bg-info/15 text-info',
-}
-
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  const date = new Date(d)
-  return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  DUPLICATE_PROVIDER_EVENT: 'bg-warning/15 text-warning-text',
+  LEDGER_MISMATCH: 'bg-destructive/15 text-destructive-text',
+  MISSING_LEDGER: 'bg-destructive/15 text-destructive-text',
+  AMOUNT_MISMATCH: 'bg-warning/15 text-warning-text',
+  UNMATCHED: 'bg-info/15 text-info-text',
 }
 
 export default function ReconciliationPage() {
@@ -187,17 +183,17 @@ export default function ReconciliationPage() {
               <div className="rounded-xl bg-muted/50 p-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Variance</span>
-                  <span className={cn('font-semibold tabular-nums', totalDiff > 0 ? 'text-warning' : 'text-success')}>{formatPaiseToINR(Math.abs(totalDiff))}</span>
+                  <span className={cn('font-semibold tabular-nums', totalDiff > 0 ? 'text-warning-text' : 'text-success-text')}>{formatPaiseToINR(Math.abs(totalDiff))}</span>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-xl bg-destructive/5 p-3">
                   <p className="text-xs text-muted-foreground">Open exceptions</p>
-                  <p className="text-xl font-bold text-destructive">{openExceptions}</p>
+                  <p className="text-xl font-bold text-destructive-text">{openExceptions}</p>
                 </div>
                 <div className="rounded-xl bg-success/5 p-3">
                   <p className="text-xs text-muted-foreground">Runs total</p>
-                  <p className="text-xl font-bold text-success">{runs.length}</p>
+                  <p className="text-xl font-bold text-success-text">{runs.length}</p>
                 </div>
               </div>
             </CardContent>
@@ -215,8 +211,8 @@ export default function ReconciliationPage() {
               </div>
             ) : runsError ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center space-y-3" role="alert">
-                <AlertTriangle className="h-6 w-6 text-destructive mx-auto" />
-                <p className="text-sm font-medium text-destructive">Failed to load reconciliation runs</p>
+                <AlertTriangle className="h-6 w-6 text-destructive-text mx-auto" />
+                <p className="text-sm font-medium text-destructive-text">Failed to load reconciliation runs</p>
                 <Button variant="outline" size="sm" className="h-11 px-4" onClick={() => refetchRuns()}>Retry</Button>
               </div>
             ) : runs.length === 0 ? (
@@ -306,8 +302,8 @@ export default function ReconciliationPage() {
               </div>
             ) : exError ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center space-y-3" role="alert">
-                <AlertTriangle className="h-6 w-6 text-destructive mx-auto" />
-                <p className="text-sm font-medium text-destructive">Failed to load reconciliation exceptions</p>
+                <AlertTriangle className="h-6 w-6 text-destructive-text mx-auto" />
+                <p className="text-sm font-medium text-destructive-text">Failed to load reconciliation exceptions</p>
                 <Button variant="outline" size="sm" className="h-11 px-4" onClick={() => refetchEx()}>Retry</Button>
               </div>
             ) : filteredExceptions.length === 0 ? (
@@ -329,7 +325,7 @@ export default function ReconciliationPage() {
                       {filteredExceptions.map((e) => (
                         <TableRow key={e.id}>
                           <TableCell className="pl-6">
-                            <span className={cn('inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium', typeTint[e.type] || 'bg-muted text-muted-foreground')}>{e.type.replace(/_/g, ' ')}</span>
+                            <span className={cn('inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium', typeTint[e.type] || 'bg-muted text-muted-foreground')}>{formatEnumLabel(e.type)}</span>
                           </TableCell>
                           <TableCell><StatusBadge variant={e.severity === 'HIGH' ? 'OVERDUE' : e.severity === 'MEDIUM' ? 'PENDING' : 'ACTIVE'}>{e.severity}</StatusBadge></TableCell>
                           <TableCell className="font-mono text-xs">{e.reference ?? '—'}</TableCell>
@@ -345,7 +341,7 @@ export default function ReconciliationPage() {
                     <StaggerItem key={e.id}>
                       <div className="rounded-xl border border-border p-4">
                         <div className="flex items-start justify-between gap-2">
-                          <span className={cn('inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium', typeTint[e.type] || 'bg-muted text-muted-foreground')}>{e.type.replace(/_/g, ' ')}</span>
+                          <span className={cn('inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium', typeTint[e.type] || 'bg-muted text-muted-foreground')}>{formatEnumLabel(e.type)}</span>
                           <StatusBadge variant={e.severity === 'HIGH' ? 'OVERDUE' : e.severity === 'MEDIUM' ? 'PENDING' : 'ACTIVE'}>{e.severity}</StatusBadge>
                         </div>
                         <p className="font-mono text-xs mt-2 break-all">{e.reference ?? '—'}</p>

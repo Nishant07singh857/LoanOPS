@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server'
 import { db } from '@/lib/db'
 import { requireOwner } from '@/lib/server/auth'
 import { apiHandler, success } from '@/lib/server/api'
+import { formatPaiseToINR } from '@/lib/money'
 
 export const GET = apiHandler(async (req: NextRequest) => {
   const ctx = await requireOwner()
@@ -35,7 +36,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
       reasons: [
         `${daysOverdue} days overdue`,
         `${l.schedule.length} overdue installment(s)`,
-        `Overdue amount: ₹${(overdueAmount / 100).toLocaleString('en-IN')}`,
+        `Overdue amount: ${formatPaiseToINR(overdueAmount)}`,
       ],
       suggestedAction: daysOverdue > 30
         ? 'Escalate to senior agent and consider field visit'
@@ -60,8 +61,8 @@ export const GET = apiHandler(async (req: NextRequest) => {
       loanNumber: p.loan.loanNumber,
       reasons: [
         `PTP broken on ${new Date(p.promiseDate).toLocaleDateString()}`,
-        `Promised ₹${(p.promisedAmount / 100).toLocaleString('en-IN')}`,
-        `Outstanding: ₹${(p.loan.outstandingPrincipal / 100).toLocaleString('en-IN')}`,
+        `Promised ${formatPaiseToINR(p.promisedAmount)}`,
+        `Outstanding: ${formatPaiseToINR(p.loan.outstandingPrincipal)}`,
       ],
       suggestedAction: 'Schedule call + assess willingness to pay',
     })
@@ -119,7 +120,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
       loanNumber: u.loan.loanNumber,
       reasons: [
         `Due on ${new Date(u.dueDate).toLocaleDateString()}`,
-        `Amount: ₹${(u.totalDue / 100).toLocaleString('en-IN')}`,
+        `Amount: ${formatPaiseToINR(u.totalDue)}`,
       ],
       suggestedAction: 'Send proactive payment reminder',
     })

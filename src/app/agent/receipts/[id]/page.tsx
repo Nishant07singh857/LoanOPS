@@ -1,6 +1,8 @@
 'use client'
 
 import * as React from 'react'
+import { formatEnumLabel } from '@/lib/status'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -31,11 +33,6 @@ interface ReceiptData {
   organization?: { name: string } | null
   candidate: { fullName: string; mobile: string }
   loan: { loanNumber: string }
-}
-
-function fmtDate(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -69,7 +66,7 @@ export default function AgentReceiptPage() {
   if (isError || !data) {
     return (
       <div className="max-w-2xl mx-auto text-center py-16">
-        <Receipt className="h-10 w-10 mx-auto text-destructive mb-4" />
+        <Receipt className="h-10 w-10 mx-auto text-destructive-text mb-4" />
         <h1 className="text-xl font-bold">Receipt not available</h1>
         <p className="text-sm text-muted-foreground mt-2">This receipt was not found, or you do not have permission to view it.</p>
         <div className="mt-6 flex gap-2 justify-center">
@@ -107,7 +104,7 @@ export default function AgentReceiptPage() {
             <Row label="Borrower" value={data.candidate.fullName} />
             <Row label="Borrower Mobile" value={data.candidate.mobile} />
             <Row label="Loan Number" value={data.loan.loanNumber} />
-            <Row label="Payment Method" value={data.method.replace(/_/g, ' ')} />
+            <Row label="Payment Method" value={formatEnumLabel(data.method)} />
             <Row label="Status" value={formatStatus(data.status)} />
             <Row label="Payment Date" value={fmtDate(data.allocatedAt ?? data.createdAt)} />
             {data.reference && <Row label="Reference" value={data.reference} />}

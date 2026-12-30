@@ -43,7 +43,7 @@ export function EnsureRole({ role, children }: { role: Role; children: React.Rea
     return (
       <div className="min-h-screen flex items-center justify-center bg-background p-4">
         <div className="max-w-md w-full text-center">
-          <div className="h-14 w-14 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mx-auto mb-4">
+          <div className="h-14 w-14 rounded-2xl bg-destructive/10 text-destructive-text flex items-center justify-center mx-auto mb-4">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-7 w-7">
               <path d="M12 9v4M12 17h.01M4.93 4.93l14.14 14.14" strokeLinecap="round" strokeLinejoin="round" />
             </svg>

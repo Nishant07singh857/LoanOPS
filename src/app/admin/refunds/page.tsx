@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -70,7 +71,7 @@ export default function RefundsPage() {
     queryFn: () => api.get<{ items: RefundRow[]; total: number }>('/api/owner/refunds?pageSize=100'),
   })
 
-  const { data: loansData } = useQuery({
+  const { data: loansData, isError: loansError, refetch: refetchLoans } = useQuery({
     queryKey: ['owner-loans-for-refund'],
     queryFn: () => api.get<{ items: LoanRow[] }>('/api/owner/loans?pageSize=100'),
   })
@@ -132,10 +133,10 @@ export default function RefundsPage() {
       />
 
       <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total Refunds</p><p className="text-2xl font-bold tabular-nums">{refunds.length}</p></CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Pending</p><p className="text-2xl font-bold tabular-nums text-warning">{pending}</p></CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total Value</p><p className="text-2xl font-bold tabular-nums">{formatPaiseToINRShort(total)}</p></CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Completed</p><p className="text-2xl font-bold tabular-nums text-success">{refunds.filter((r) => r.status === 'COMPLETED').length}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total Refunds</p><p className="text-2xl font-bold tabular-nums">{isLoading || isError ? '—' : (refunds.length)}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Pending</p><p className="text-2xl font-bold tabular-nums text-warning-text">{isLoading || isError ? '—' : (pending)}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total Value</p><p className="text-2xl font-bold tabular-nums">{isLoading || isError ? '—' : (formatPaiseToINRShort(total))}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Completed</p><p className="text-2xl font-bold tabular-nums text-success-text">{isLoading || isError ? '—' : (refunds.filter((r) => r.status === 'COMPLETED').length)}</p></CardContent></Card></StaggerItem>
       </StaggerContainer>
 
       <FadeIn>
@@ -148,8 +149,8 @@ export default function RefundsPage() {
               </div>
             ) : isError ? (
               <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center space-y-3" role="alert">
-                <AlertTriangle className="h-6 w-6 text-destructive mx-auto" />
-                <p className="text-sm font-medium text-destructive">Failed to load refunds</p>
+                <AlertTriangle className="h-6 w-6 text-destructive-text mx-auto" />
+                <p className="text-sm font-medium text-destructive-text">Failed to load refunds</p>
                 <Button variant="outline" size="sm" className="h-11 px-4" onClick={() => refetch()}>Retry</Button>
               </div>
             ) : refunds.length === 0 ? (
@@ -261,6 +262,7 @@ export default function RefundsPage() {
             <DialogDescription>Create a refund request for review and approval.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
+            {loansError && <QueryError compact title="Could not load loans" onRetry={() => refetchLoans()} />}
             <div>
               <Label htmlFor="loan">Loan</Label>
               <Select value={loanId} onValueChange={setLoanId}>

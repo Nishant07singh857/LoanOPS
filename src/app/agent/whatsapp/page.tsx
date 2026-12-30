@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatEnumLabel } from '@/lib/status'
 import { useQuery } from '@tanstack/react-query'
 import {
   MessageCircle, Send, Radio, Clock, CheckCircle2, FileText,
@@ -14,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -29,12 +31,12 @@ import { cn } from '@/lib/utils'
 type TemplateKey = keyof typeof WHATSAPP_TEMPLATES
 
 const TEMPLATES: { key: TemplateKey; label: string; description: string; icon: React.ReactNode; tint: string }[] = [
-  { key: 'PAYMENT_REMINDER', label: 'Payment Reminder', description: 'Standard installment reminder', icon: <BellRing className="h-5 w-5" />, tint: 'bg-info/15 text-info' },
-  { key: 'DUE_TODAY', label: 'Due Today', description: 'Payment due today alert', icon: <Clock className="h-5 w-5" />, tint: 'bg-warning/15 text-warning' },
-  { key: 'OVERDUE', label: 'Overdue', description: 'Overdue payment alert', icon: <AlertTriangle className="h-5 w-5" />, tint: 'bg-destructive/15 text-destructive' },
-  { key: 'PTP_REMINDER', label: 'PTP Reminder', description: 'Promise to pay due tomorrow', icon: <Calendar className="h-5 w-5" />, tint: 'bg-success/15 text-success' },
+  { key: 'PAYMENT_REMINDER', label: 'Payment Reminder', description: 'Standard installment reminder', icon: <BellRing className="h-5 w-5" />, tint: 'bg-info/15 text-info-text' },
+  { key: 'DUE_TODAY', label: 'Due Today', description: 'Payment due today alert', icon: <Clock className="h-5 w-5" />, tint: 'bg-warning/15 text-warning-text' },
+  { key: 'OVERDUE', label: 'Overdue', description: 'Overdue payment alert', icon: <AlertTriangle className="h-5 w-5" />, tint: 'bg-destructive/15 text-destructive-text' },
+  { key: 'PTP_REMINDER', label: 'PTP Reminder', description: 'Promise to pay due tomorrow', icon: <Calendar className="h-5 w-5" />, tint: 'bg-success/15 text-success-text' },
   { key: 'DOCUMENT_REQUEST', label: 'Document Request', description: 'Request missing documents', icon: <FileText className="h-5 w-5" />, tint: 'bg-primary/15 text-primary' },
-  { key: 'APPLICATION_REMINDER', label: 'Application Reminder', description: 'Pending application nudge', icon: <MessageCircle className="h-5 w-5" />, tint: 'bg-info/15 text-info' },
+  { key: 'APPLICATION_REMINDER', label: 'Application Reminder', description: 'Pending application nudge', icon: <MessageCircle className="h-5 w-5" />, tint: 'bg-info/15 text-info-text' },
   { key: 'GENERAL_FOLLOW_UP', label: 'General Follow-up', description: 'Agent calling card', icon: <MessageCircle className="h-5 w-5" />, tint: 'bg-muted text-muted-foreground' },
 ]
 
@@ -89,7 +91,7 @@ export default function AgentWhatsAppPage() {
       <FadeIn>
         <Card className="border-info/20 bg-info/5">
           <CardContent className="p-3.5">
-            <p className="text-xs text-info inline-flex items-center gap-1.5">
+            <p className="text-xs text-info-text inline-flex items-center gap-1.5">
               <MessageCircle className="h-3.5 w-3.5" /> WhatsApp messages open in wa.me with pre-filled body. Recipient must have WhatsApp installed.
             </p>
           </CardContent>
@@ -150,7 +152,7 @@ function UseTemplateDialog({ template, onClose }: { template: TemplateKey | null
   const { user } = useSession()
   const [selected, setSelected] = React.useState('')
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['agent-candidates-for-whatsapp'],
     queryFn: () => api.get<{ items: CandidateRow[] }>('/api/agent/candidates?pageSize=100'),
     enabled: !!template,
@@ -175,7 +177,7 @@ function UseTemplateDialog({ template, onClose }: { template: TemplateKey | null
     }
     const msg = buildWhatsAppMessage(WHATSAPP_TEMPLATES[template], ctxForCandidate(cand, user?.name ?? 'Agent', user?.organizationName))
     openWhatsApp(cand.mobile, msg)
-    toast.success('WhatsApp draft opened', { description: `${template.replace(/_/g, ' ')} → ${cand.fullName}` })
+    toast.success('WhatsApp draft opened', { description: `${formatEnumLabel(template)} → ${cand.fullName}` })
     onClose()
   }
 
@@ -183,7 +185,7 @@ function UseTemplateDialog({ template, onClose }: { template: TemplateKey | null
     <Dialog open={!!template} onOpenChange={(v) => !v && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Use {template.replace(/_/g, ' ')}</DialogTitle>
+          <DialogTitle>Use {formatEnumLabel(template)}</DialogTitle>
           <DialogDescription>Pick a candidate — placeholders will auto-fill.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
@@ -191,6 +193,8 @@ function UseTemplateDialog({ template, onClose }: { template: TemplateKey | null
             <div className="space-y-2">
               {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
             </div>
+          ) : isError ? (
+            <QueryError title="Could not load candidates" onRetry={() => refetch()} />
           ) : candidates.length === 0 ? (
             <EmptyState icon={<MessageCircle className="h-6 w-6" />} title="No candidates available" />
           ) : (
@@ -258,7 +262,7 @@ function BroadcastForm() {
   const [openedIds, setOpenedIds] = React.useState<string[]>([])
   const [skippedIds, setSkippedIds] = React.useState<string[]>([])
 
-  const { data } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: ['agent-candidates-for-broadcast'],
     queryFn: () => api.get<{ items: CandidateRow[] }>('/api/agent/candidates?pageSize=100'),
   })
@@ -312,7 +316,7 @@ function BroadcastForm() {
           <p className="text-sm font-medium">
             {finished
               ? `Done — you opened WhatsApp for ${openedIds.length} of ${queue.length} selected borrower(s)${skippedIds.length ? `, skipped ${skippedIds.length}` : ''}.`
-              : `Sending ${template.replace(/_/g, ' ')} — ${openedIds.length + skippedIds.length} of ${queue.length} done`}
+              : `Sending ${formatEnumLabel(template)} — ${openedIds.length + skippedIds.length} of ${queue.length} done`}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
             Each message opens in WhatsApp with the text pre-filled; you still press Send inside WhatsApp. Nothing is sent automatically.
@@ -343,7 +347,7 @@ function BroadcastForm() {
             {queue.map((c, i) => (
               <div key={c.id} className="flex items-center gap-2 text-xs">
                 {openedIds.includes(c.id) ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-success shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-success-text shrink-0" />
                 ) : skippedIds.includes(c.id) ? (
                   <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 ) : (
@@ -379,9 +383,10 @@ function BroadcastForm() {
           ))}
         </select>
       </div>
+      {isError && <QueryError compact title="Could not load candidates" onRetry={() => refetch()} />}
       <div className="space-y-1.5">
         <Label>Candidates ({selected.length} selected)</Label>
-        <ScrollArea className="h-[220px] rounded-xl border border-border p-2">
+        <ScrollArea role="group" aria-label="Candidates" className="h-[220px] rounded-xl border border-border p-2">
           <div className="space-y-1.5 pr-2">
             {candidates.map((c) => (
               <label

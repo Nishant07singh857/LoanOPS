@@ -7,6 +7,8 @@ import { requireAgent, audit } from '@/lib/server/auth'
 import { apiHandler, success, created, badRequest, notFound, forbidden, validate, paginate, paginationSchema } from '@/lib/server/api'
 import { parsePaise } from '@/lib/server/financial'
 import { MAX_INT32_PAISE } from '@/lib/loan-terms'
+import { formatPaiseToINR } from '@/lib/money'
+import { formatDateIN } from '@/lib/format-date'
 
 const listSchema = paginationSchema.extend({
   status: z.enum(['ACTIVE', 'FULFILLED', 'BROKEN', 'CANCELLED']).optional(),
@@ -121,7 +123,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
     },
   })
 
-  await audit(ctx, 'PTP_CREATE', 'Ptp', ptp.id, `Created PTP for ${loan.candidate.fullName}: ₹${Number(promisedAmountPaise) / 100} by ${new Date(data.promiseDate).toLocaleDateString()}`)
+  await audit(ctx, 'PTP_CREATE', 'Ptp', ptp.id, `Created PTP for ${loan.candidate.fullName}: ${formatPaiseToINR(promisedAmountPaise)} by ${formatDateIN(data.promiseDate)}`)
 
   return created({
     id: ptp.id,

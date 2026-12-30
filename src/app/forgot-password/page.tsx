@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
           <CardContent className="p-6 sm:p-8">
             {done ? (
               <div className="text-center space-y-3">
-                <CheckCircle2 className="h-10 w-10 text-success mx-auto" />
+                <CheckCircle2 className="h-10 w-10 text-success-text mx-auto" />
                 <h1 className="text-xl font-bold">Check your email</h1>
                 <p className="text-sm text-muted-foreground">
                   If an active account matches the details you entered, password reset instructions have been issued. The link expires in 30 minutes and can be used once.
@@ -72,7 +72,7 @@ export default function ForgotPasswordPage() {
                 <p className="text-sm text-muted-foreground mt-1.5">Enter the email address (or mobile number) on your account and we will issue reset instructions.</p>
                 <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
                   <div className="space-y-1.5">
-                    <Label htmlFor="identifier">Email or Mobile Number</Label>
+                    <Label htmlFor="identifier">Email or Mobile Number <span aria-hidden="true" className="text-destructive-text">*</span></Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                       <Input
@@ -87,7 +87,7 @@ export default function ForgotPasswordPage() {
                     </div>
                   </div>
                   {error && (
-                    <div role="alert" className="rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm px-3 py-2">
+                    <div role="alert" className="rounded-xl bg-destructive/10 border border-destructive/20 text-destructive-text text-sm px-3 py-2">
                       {error}
                     </div>
                   )}

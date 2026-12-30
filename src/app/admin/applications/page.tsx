@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -44,12 +45,6 @@ interface AppRow {
   status: string
   kycStatus?: string | null
   submittedAt?: string | null
-}
-
-function fmtDate(date?: string | null) {
-  if (!date) return '—'
-  const d = new Date(date)
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 export default function ApplicationsPage() {
@@ -175,7 +170,7 @@ export default function ApplicationsPage() {
         <Card className="border-destructive/40 bg-destructive/5 shadow-premium">
           <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-destructive">Failed to load applications</p>
+              <p className="text-sm font-semibold text-destructive-text">Failed to load applications</p>
               <p className="text-xs text-muted-foreground mt-0.5">Could not fetch application records. Please try again.</p>
             </div>
             <Button variant="outline" size="sm" onClick={() => refetch()} className="min-h-[44px] sm:min-h-8">
@@ -236,14 +231,14 @@ export default function ApplicationsPage() {
                             {(a.status === 'SUBMITTED' || a.status === 'UNDER_REVIEW') && (
                               <>
                                 <DropdownMenuItem onClick={() => actionMutation.mutate({ id: a.id, action: 'APPROVE' })}>
-                                  <CheckCircle className="mr-2 h-4 w-4 text-success" /> Approve
+                                  <CheckCircle className="mr-2 h-4 w-4 text-success-text" /> Approve
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => actionMutation.mutate({ id: a.id, action: 'REJECT' })}>
-                                  <XCircle className="mr-2 h-4 w-4 text-destructive" /> Reject
+                                  <XCircle className="mr-2 h-4 w-4 text-destructive-text" /> Reject
                                 </DropdownMenuItem>
                               </>
                             )}
-                            <DropdownMenuItem className="text-destructive focus:bg-destructive/10" onClick={() => {
+                            <DropdownMenuItem className="text-destructive-text focus:bg-destructive/10" onClick={() => {
                               if(window.confirm('Are you sure you want to delete this application?')) {
                                 actionMutation.mutate({ id: a.id, action: 'DELETE' })
                               }
@@ -285,14 +280,14 @@ export default function ApplicationsPage() {
                             {(a.status === 'SUBMITTED' || a.status === 'UNDER_REVIEW') && (
                               <>
                                 <DropdownMenuItem onClick={() => actionMutation.mutate({ id: a.id, action: 'APPROVE' })}>
-                                  <CheckCircle className="mr-2 h-4 w-4 text-success" /> Approve
+                                  <CheckCircle className="mr-2 h-4 w-4 text-success-text" /> Approve
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => actionMutation.mutate({ id: a.id, action: 'REJECT' })}>
-                                  <XCircle className="mr-2 h-4 w-4 text-destructive" /> Reject
+                                  <XCircle className="mr-2 h-4 w-4 text-destructive-text" /> Reject
                                 </DropdownMenuItem>
                               </>
                             )}
-                            <DropdownMenuItem className="text-destructive focus:bg-destructive/10" onClick={() => {
+                            <DropdownMenuItem className="text-destructive-text focus:bg-destructive/10" onClick={() => {
                               if(window.confirm('Are you sure you want to delete this application?')) {
                                 actionMutation.mutate({ id: a.id, action: 'DELETE' })
                               }

@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateIN as fmtDate } from '@/lib/format-date'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Search, Landmark, Eye, Filter, X } from 'lucide-react'
@@ -54,12 +55,6 @@ function isOverdue(nextDue?: string | null, backendOverdue?: boolean) {
   if (!nextDue) return false
   const d = new Date(nextDue)
   return d < new Date() && d.toDateString() !== new Date().toDateString()
-}
-
-function fmtDate(dateStr?: string | null) {
-  if (!dateStr) return '—'
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 export default function LoansPage() {
@@ -228,7 +223,7 @@ export default function LoansPage() {
         <Card className="border-destructive/40 bg-destructive/5 shadow-premium">
           <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-destructive">Failed to load loans</p>
+              <p className="text-sm font-semibold text-destructive-text">Failed to load loans</p>
               <p className="text-xs text-muted-foreground mt-0.5">Could not fetch loan portfolio data. Please try again.</p>
             </div>
             <Button variant="outline" size="sm" onClick={() => refetch()} className="min-h-[44px] sm:min-h-8">
@@ -283,7 +278,7 @@ export default function LoansPage() {
                         <StatusBadge variant={overdue ? 'OVERDUE' : l.status}>{overdue ? 'Overdue' : formatStatus(l.status)}</StatusBadge>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">{l.agent?.name ?? '—'}</TableCell>
-                      <TableCell className={cn('text-xs', overdue ? 'text-destructive font-medium' : 'text-muted-foreground')}>
+                      <TableCell className={cn('text-xs', overdue ? 'text-destructive-text font-medium' : 'text-muted-foreground')}>
                         {fmtDate(l.nextDueDate)}
                       </TableCell>
                       <TableCell className="text-right pr-6" onClick={(e) => e.stopPropagation()}>
@@ -330,7 +325,7 @@ export default function LoansPage() {
                           </div>
                           <div>
                             <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Next due</p>
-                            <p className={cn('text-sm', overdue ? 'text-destructive font-medium' : '')}>{fmtDate(l.nextDueDate)}</p>
+                            <p className={cn('text-sm', overdue ? 'text-destructive-text font-medium' : '')}>{fmtDate(l.nextDueDate)}</p>
                           </div>
                         </div>
                         {l.agent?.name && (

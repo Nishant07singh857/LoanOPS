@@ -1,5 +1,5 @@
 /**
- * Excel (.xlsx) builder for the owner Reports page (/admin/reports).
+ * Excel (.xlsx) builder for the owner Reports and Ledger pages.
  *
  * The owner asked for real Excel files in proper format — not values
  * dumped as text. So this builder produces a formatted workbook:
@@ -19,6 +19,8 @@
  * module only formats it, it never queries.
  */
 import ExcelJS from 'exceljs'
+import { formatEnumLabel, formatStatus } from '@/lib/status'
+import { neutralizeSpreadsheetFormula } from '@/lib/spreadsheet'
 
 const BRAND_GREEN = 'FF0A3D2C'
 const IVORY = 'FFFAF7F0'
@@ -63,18 +65,11 @@ const rupees = (v: unknown): number | null => {
   return Number.isFinite(n) ? n / 100 : null
 }
 const paiseTotal = (key: string) => (data: any): number | null => rupees(data?.[key])
-const text = (v: unknown): string => (v == null || v === '' ? '—' : String(v))
-// Mirrors formatStatus in src/components/ui/status-badge.tsx (the text
-// the on-screen badges show).
-const statusText = (v: unknown): string => {
-  if (!v) return '—'
-  return String(v)
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase())
-}
-// The payments table renders the method with underscores swapped for spaces.
-const methodText = (v: unknown): string => (v == null ? '—' : String(v).replace('_', ' '))
+const text = (v: unknown): string =>
+  v == null || v === '' ? '—' : neutralizeSpreadsheetFormula(String(v))
+// Same shared labels the on-screen badges/tables show (src/lib/status.ts).
+const statusText = (v: unknown): string => formatStatus(v == null ? null : String(v))
+const methodText = (v: unknown): string => formatEnumLabel(v == null ? null : String(v))
 const dateCell = (v: unknown): Date | null => {
   if (v == null) return null
   const d = v instanceof Date ? v : new Date(v as string)
@@ -159,7 +154,7 @@ export const REPORT_XLSX_DEFINITIONS: Record<string, ReportXlsxDefinition> = {
   ptps: {
     sheetName: 'PTP Report',
     title: 'PTP Report',
-    fileSlug: 'ptp-report',
+    fileSlug: 'ptps-report',
     columns: [
       { header: 'Loan', width: 16, kind: 'text', value: (r) => text(r.loanNumber) },
       { header: 'Candidate', width: 26, kind: 'text', value: (r) => text(r.candidateName) },
@@ -172,6 +167,26 @@ export const REPORT_XLSX_DEFINITIONS: Record<string, ReportXlsxDefinition> = {
       { label: 'Total Promised', column: 3, kind: 'money', value: paiseTotal('totalPromised') },
     ],
   },
+}
+
+export const LEDGER_XLSX_DEFINITION: ReportXlsxDefinition = {
+  sheetName: 'Ledger',
+  title: 'Ledger',
+  fileSlug: 'ledger',
+  columns: [
+    { header: 'Entry Number', width: 18, kind: 'text', value: (r) => text(r.entryNumber) },
+    { header: 'Type', width: 22, kind: 'text', value: (r) => methodText(r.type) },
+    { header: 'Debit Account', width: 24, kind: 'text', value: (r) => text(r.debitAccount) },
+    { header: 'Credit Account', width: 24, kind: 'text', value: (r) => text(r.creditAccount) },
+    { header: 'Amount', width: 16, kind: 'money', value: (r) => rupees(r.amount) },
+    { header: 'Description', width: 42, kind: 'text', value: (r) => text(r.description) },
+    { header: 'Reference', width: 24, kind: 'text', value: (r) => text(r.reference) },
+    { header: 'Date', width: 14, kind: 'date', value: (r) => dateCell(r.createdAt) },
+  ],
+  totals: [
+    totalRecords,
+    { label: 'Total Amount', column: 5, kind: 'money', value: paiseTotal('totalAmount') },
+  ],
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -189,12 +204,14 @@ export interface ReportRange {
   to: string | null
 }
 
-export function buildReportWorkbook(
-  def: ReportXlsxDefinition,
-  data: any,
-  range: ReportRange,
-  now: Date = new Date(),
-): ExcelJS.Workbook {
+interface FormattedWorkbookInput {
+  def: ReportXlsxDefinition
+  data: any
+  subtitle: string
+  now: Date
+}
+
+function buildFormattedWorkbook({ def, data, subtitle, now }: FormattedWorkbookInput): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook()
   wb.creator = 'LoanOps'
   wb.created = now
@@ -210,15 +227,9 @@ export function buildReportWorkbook(
   const titleCell = ws.getCell(1, 1)
   titleCell.value = def.title
   titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: BRAND_GREEN } }
-  const fromPretty = prettyDay(range.from)
-  const toPretty = prettyDay(range.to)
-  const rangeText =
-    fromPretty && toPretty ? `${fromPretty} to ${toPretty}` : fromPretty ? `From ${fromPretty}` : toPretty ? `Up to ${toPretty}` : 'All time'
-  const pad = (n: number) => String(n).padStart(2, '0')
-  const generated = `${prettyDay(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`)} ${pad(now.getHours())}:${pad(now.getMinutes())}`
   ws.mergeCells(2, 1, 2, colCount)
   const subCell = ws.getCell(2, 1)
-  subCell.value = `${rangeText} · Generated ${generated}`
+  subCell.value = subtitle
   subCell.font = { name: 'Calibri', size: 10, color: { argb: GREY_TEXT } }
 
   // Header row (row 3), frozen with the title block
@@ -266,6 +277,68 @@ export function buildReportWorkbook(
   return wb
 }
 
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/**
+ * Wall-clock parts in Asia/Kolkata. Production servers run UTC, so
+ * local-time getters stamped downloads/subtitles 5h30 behind the IST
+ * user (and on the wrong date near midnight). Every generated stamp
+ * and filename goes through here.
+ */
+function istParts(now: Date): { y: string; mo: string; d: string; h: string; mi: string } {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(now)
+  const get = (t: string) => parts.find((x) => x.type === t)?.value ?? '00'
+  return { y: get('year'), mo: get('month'), d: get('day'), h: get('hour') === '24' ? '00' : get('hour'), mi: get('minute') }
+}
+
+function generatedStamp(now: Date): string {
+  const p = istParts(now)
+  return `${prettyDay(`${p.y}-${p.mo}-${p.d}`)} ${p.h}:${p.mi} IST`
+}
+
+function filenameStamp(now: Date): string {
+  const p = istParts(now)
+  return `${p.y}${p.mo}${p.d}-${p.h}${p.mi}`
+}
+
+export function buildReportWorkbook(
+  def: ReportXlsxDefinition,
+  data: any,
+  range: ReportRange,
+  now: Date = new Date(),
+): ExcelJS.Workbook {
+  const fromPretty = prettyDay(range.from)
+  const toPretty = prettyDay(range.to)
+  const rangeText =
+    fromPretty && toPretty ? `${fromPretty} to ${toPretty}` : fromPretty ? `From ${fromPretty}` : toPretty ? `Up to ${toPretty}` : 'All time'
+  return buildFormattedWorkbook({
+    def,
+    data,
+    subtitle: `${rangeText} · Generated ${generatedStamp(now)}`,
+    now,
+  })
+}
+
+export function buildLedgerWorkbook(
+  data: { items: any[]; total: number; totalAmount: string | number },
+  now: Date = new Date(),
+): ExcelJS.Workbook {
+  return buildFormattedWorkbook({
+    def: LEDGER_XLSX_DEFINITION,
+    data,
+    subtitle: `${data.total} ${data.total === 1 ? 'entry' : 'entries'} · Generated ${generatedStamp(now)}`,
+    now,
+  })
+}
+
+export function ledgerXlsxFilename(now: Date = new Date()): string {
+  return `ledger-${filenameStamp(now)}.xlsx`
+}
+
 /**
  * Download filename: <report-slug>-<from>-to-<to>-<yyyymmdd-hhmm>.xlsx
  * (dates are yyyy-mm-dd; "all-time" when a bound is missing). Sanitised:
@@ -273,8 +346,7 @@ export function buildReportWorkbook(
  */
 export function reportXlsxFilename(def: ReportXlsxDefinition, range: ReportRange, now: Date = new Date()): string {
   const day = (d: string | null) => (d ? d.slice(0, 10) : 'all-time')
-  const pad = (n: number) => String(n).padStart(2, '0')
-  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`
+  const stamp = filenameStamp(now)
   const raw = `${def.fileSlug}-${day(range.from)}-to-${day(range.to)}-${stamp}.xlsx`
   return raw.toLowerCase().replace(/[^a-z0-9.-]+/g, '-')
 }

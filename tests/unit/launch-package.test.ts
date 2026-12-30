@@ -157,7 +157,7 @@ const tests: TestCase[] = [
       const r = robots()
       const rules = Array.isArray(r.rules) ? r.rules[0] : r.rules
       assert.equal(rules?.allow, '/')
-      assert.deepEqual(rules?.disallow, ['/admin', '/agent', '/portal', '/api'])
+      assert.deepEqual(rules?.disallow, ['/admin', '/agent', '/portal', '/api', '/apply', '/reset-password', '/forgot-password'])
       assert.equal(r.sitemap, `${expectedBase}/sitemap.xml`)
     },
   },

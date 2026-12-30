@@ -611,6 +611,9 @@ model CollectionTask {
   @@index([organizationId])
   @@index([assignedToId])
   @@index([status])
+  @@index([organizationId, assignedToId, status, dueDate])
+  @@index([loanId, status])
+  @@index([candidateId, status])
 }
 
 enum ContactMethod {
@@ -668,6 +671,9 @@ model Ptp {
   @@index([candidateId])
   @@index([loanId])
   @@index([status])
+  @@index([agentId, status, promiseDate])
+  @@index([loanId, status])
+  @@index([status, promiseDate])
 }
 
 enum EscalationStatus {
@@ -797,6 +803,11 @@ model FinancialCorrection {
 
   loan        Loan @relation(fields: [loanId], references: [id])
   requestedBy User @relation(fields: [requestedById], references: [id])
+
+  @@index([loanId, createdAt])
+  @@index([paymentId])
+  @@index([requestedById, createdAt])
+  @@index([status, createdAt])
 }
 
 // ============================================================

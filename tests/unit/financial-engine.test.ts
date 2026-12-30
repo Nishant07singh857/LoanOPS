@@ -30,7 +30,7 @@ import {
   detectMagicBytesMime,
   stripImageMetadata,
 } from '../../src/lib/server/security'
-import { escapeCsvCell, neutralizeCsvFormula } from '../../src/lib/csv'
+import { neutralizeSpreadsheetFormula } from '../../src/lib/spreadsheet'
 import { genNumber, badRequest } from '../../src/lib/server/api'
 
 interface TestCase {
@@ -395,19 +395,16 @@ test('decryptPIIForMask falls back without throwing on undecryptable enc:v1: val
   }
 })
 
-// 12c. CSV export cells neutralize formula injection (OWASP)
-test('CSV export cells neutralize formula injection (OWASP)', () => {
-  assert.equal(escapeCsvCell('=cmd|\'/C calc\'!A0'), `"'=cmd|'/C calc'!A0"`)
-  assert.ok(escapeCsvCell('+91').startsWith(`"'`))
-  assert.equal(escapeCsvCell('-5'), `"'-5"`)
-  assert.equal(escapeCsvCell('@SUM(A1)'), `"'@SUM(A1)"`)
-  assert.ok(escapeCsvCell('\t=x').startsWith(`"'`))
-  assert.equal(escapeCsvCell('Priya Sharma'), '"Priya Sharma"')
-  assert.equal(escapeCsvCell('a"b'), '"a""b"')
-  assert.equal(escapeCsvCell(null), '""')
-  assert.equal(escapeCsvCell(123), '"123"')
-  assert.equal(escapeCsvCell(''), '""')
-  assert.equal(neutralizeCsvFormula('normal'), 'normal')
+// 12c. Excel export text cells neutralize formula injection (OWASP)
+test('Excel export text cells neutralize formula injection (OWASP)', () => {
+  assert.equal(neutralizeSpreadsheetFormula('=cmd|calc'), "'=cmd|calc")
+  assert.equal(neutralizeSpreadsheetFormula('+91'), "'+91")
+  assert.equal(neutralizeSpreadsheetFormula('-5'), "'-5")
+  assert.equal(neutralizeSpreadsheetFormula('@SUM(A1)'), "'@SUM(A1)")
+  assert.equal(neutralizeSpreadsheetFormula('\t=x'), "'\t=x")
+  assert.equal(neutralizeSpreadsheetFormula('Priya Sharma'), 'Priya Sharma')
+  assert.equal(neutralizeSpreadsheetFormula(''), '')
+  assert.equal(neutralizeSpreadsheetFormula('normal'), 'normal')
 })
 
 let passed = 0

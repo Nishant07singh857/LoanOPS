@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
@@ -53,9 +54,9 @@ function iconFor(type: string) {
 
 function tintFor(type: string, isRead: boolean) {
   if (isRead) return 'bg-muted text-muted-foreground'
-  if (type === 'PAYMENT_REMINDER') return 'bg-warning/15 text-warning'
-  if (type === 'PAYMENT_CONFIRMATION') return 'bg-success/15 text-success'
-  if (type === 'DISBURSEMENT') return 'bg-info/15 text-info'
+  if (type === 'PAYMENT_REMINDER') return 'bg-warning/15 text-warning-text'
+  if (type === 'PAYMENT_CONFIRMATION') return 'bg-success/15 text-success-text'
+  if (type === 'DISBURSEMENT') return 'bg-info/15 text-info-text'
   return 'bg-primary/10 text-primary'
 }
 
@@ -74,7 +75,7 @@ export default function NotificationsPage() {
   const queryClient = useQueryClient()
   const [filter, setFilter] = React.useState<FilterKey>('ALL')
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['candidate-notifications-list'],
     queryFn: () => api.get<{ items: NotificationRow[]; total: number; unreadCount: number }>('/api/candidate/notifications?pageSize=100'),
   })
@@ -189,6 +190,8 @@ export default function NotificationsPage() {
               <div className="space-y-3">
                 {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
               </div>
+            ) : isError ? (
+              <QueryError title="Could not load notifications" onRetry={() => refetch()} />
             ) : filtered.length === 0 ? (
               <EmptyState icon={<Bell className="h-6 w-6" />} title="No notifications match this filter" description="Try a different filter or check back later." />
             ) : (
@@ -210,7 +213,7 @@ export default function NotificationsPage() {
                           <div className="flex items-start justify-between gap-2 flex-wrap">
                             <p className="text-sm font-semibold">{n.title}</p>
                             {!n.isRead ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-success uppercase tracking-wider">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-success-text uppercase tracking-wider">
                                 <span className="h-1.5 w-1.5 rounded-full bg-success" /> New
                               </span>
                             ) : (
@@ -234,9 +237,9 @@ export default function NotificationsPage() {
 
       <FadeIn>
         <div className="rounded-xl bg-info/5 border border-info/15 p-4 flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 text-info flex-shrink-0 mt-0.5" />
+          <AlertCircle className="h-5 w-5 text-info-text flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-medium text-info">Stay on top of your loan</p>
+            <p className="text-sm font-medium text-info-text">Stay on top of your loan</p>
             <p className="text-xs text-muted-foreground mt-1">We'll send you reminders before each due date and confirmations after every payment. You can also enable WhatsApp notifications from your agent.</p>
           </div>
         </div>

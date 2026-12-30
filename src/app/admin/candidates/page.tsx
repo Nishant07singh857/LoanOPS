@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { maskAadhaar, maskPan, maskBankAccount } from '@/lib/utils'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -34,27 +35,6 @@ interface CandidateRow {
   createdAt: string
 }
 
-function maskAadhaar(val?: string | null) {
-  if (!val) return null
-  const clean = val.replace(/\s|-/g, '')
-  if (clean.length < 4) return 'XXXX-XXXX'
-  return `XXXX-XXXX-${clean.slice(-4)}`
-}
-
-function maskPan(val?: string | null) {
-  if (!val) return null
-  const clean = val.trim().toUpperCase()
-  if (clean.length >= 10) return `${clean.slice(0, 5)}****${clean.slice(-1)}`
-  if (clean.length > 4) return `••••${clean.slice(-4)}`
-  return '••••••••••'
-}
-
-function maskBankAccount(val?: string | null) {
-  if (!val) return null
-  const clean = val.trim()
-  if (clean.length <= 4) return `••••••${clean}`
-  return `••••••${clean.slice(-4)}`
-}
 
 function CandidatesPageInner() {
   const searchParams = useSearchParams()
@@ -86,10 +66,10 @@ function CandidatesPageInner() {
       />
 
       <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total Candidates</p><p className="text-2xl font-bold tabular-nums">{candidates.length}</p></CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">With Loans</p><p className="text-2xl font-bold tabular-nums text-success">{candidates.filter((c) => c.loansCount > 0).length}</p></CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">With Applications</p><p className="text-2xl font-bold tabular-nums text-warning">{candidates.filter((c) => c.applicationsCount > 0).length}</p></CardContent></Card></StaggerItem>
-        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Active</p><p className="text-2xl font-bold tabular-nums text-success">{candidates.filter((c) => c.status === 'ACTIVE').length}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Total Candidates</p><p className="text-2xl font-bold tabular-nums">{isLoading || isError ? '—' : (candidates.length)}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">With Loans</p><p className="text-2xl font-bold tabular-nums text-success-text">{isLoading || isError ? '—' : (candidates.filter((c) => c.loansCount > 0).length)}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">With Applications</p><p className="text-2xl font-bold tabular-nums text-warning-text">{isLoading || isError ? '—' : (candidates.filter((c) => c.applicationsCount > 0).length)}</p></CardContent></Card></StaggerItem>
+        <StaggerItem><Card className="shadow-premium"><CardContent className="p-4"><p className="text-xs text-muted-foreground">Active</p><p className="text-2xl font-bold tabular-nums text-success-text">{isLoading || isError ? '—' : (candidates.filter((c) => c.status === 'ACTIVE').length)}</p></CardContent></Card></StaggerItem>
       </StaggerContainer>
 
       <FadeIn>
@@ -118,7 +98,7 @@ function CandidatesPageInner() {
         <Card className="border-destructive/40 bg-destructive/5 shadow-premium">
           <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-destructive">Failed to load candidates</p>
+              <p className="text-sm font-semibold text-destructive-text">Failed to load candidates</p>
               <p className="text-xs text-muted-foreground mt-0.5">Could not fetch candidate directory. Please try again.</p>
             </div>
             <Button variant="outline" size="sm" onClick={() => refetch()} className="min-h-[44px] sm:min-h-8">

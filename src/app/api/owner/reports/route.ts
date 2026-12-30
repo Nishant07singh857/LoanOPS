@@ -64,13 +64,41 @@ export const GET = apiHandler(async (req: NextRequest) => {
     return unprocessable('Invalid status filter for this report type')
   }
 
+  // Excel exists only for the five on-screen reports. Guard here,
+  // before the branches: portfolio/audit/etc. return JSON directly
+  // and would otherwise silently ignore format=xlsx with a 200.
+  if (
+    url.searchParams.get('format') === 'xlsx' &&
+    !REPORT_XLSX_DEFINITIONS[type === 'ptp' ? 'ptps' : type]
+  ) {
+    return unprocessable('Excel export is available for loans, applications, payments, collections and ptps reports')
+  }
+
   // Excel download for the five on-screen reports: the branches below
   // hand their finished payload to respondReport, which renders it as
   // JSON (default) or as an .xlsx workbook (format=xlsx) built from the
   // very same payload — no second query, no divergent numbers.
   const rangeRaw = { from: url.searchParams.get('from'), to: url.searchParams.get('to') }
+  // The agent filter carries an AgentProfile id (what the UI sends).
+  // Candidate assignment keys off the profile id, but Ptp.agentId,
+  // Payment.recordedById and AuditLog.userId are User ids — resolve
+  // once so collections/ptps/audit filter the same human the other
+  // reports do (previously they silently matched nobody).
+  const agentUserId = agent
+    ? (await db.agentProfile.findFirst({
+        where: { id: agent, organizationId: orgId },
+        select: { userId: true },
+      }))?.userId ?? agent
+    : null
+
   const respondReport = async (payload: any): Promise<NextResponse> => {
-    const def = REPORT_XLSX_DEFINITIONS[type]
+    // 'ptp' is an accepted alias of 'ptps' for JSON; the workbook
+    // definition is keyed 'ptps', so normalise before lookup or the
+    // alias silently returns JSON for format=xlsx.
+    const def = REPORT_XLSX_DEFINITIONS[type === 'ptp' ? 'ptps' : type]
+    if (url.searchParams.get('format') === 'xlsx' && !def) {
+      return unprocessable('Excel export is available for loans, applications, payments, collections and ptps reports')
+    }
     if (url.searchParams.get('format') !== 'xlsx' || !def) return success(payload)
     const wb = buildReportWorkbook(def, payload, rangeRaw)
     const buf = await wb.xlsx.writeBuffer()
@@ -230,7 +258,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
         method: 'CASH',
         ...(status ? { status: status as any } : {}),
         ...dateFilter('createdAt'),
-        ...(agent ? { recordedById: agent } : {}),
+        ...(agentUserId ? { recordedById: agentUserId } : {}),
       },
       orderBy: { createdAt: 'desc' },
       include: {
@@ -296,7 +324,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
         agent: { organizationId: orgId },
         ...(status ? { status: status as any } : {}),
         ...dateFilter('promiseDate'),
-        ...(agent ? { agentId: agent } : {}),
+        ...(agentUserId ? { agentId: agentUserId } : {}),
       },
       orderBy: { createdAt: 'desc' },
       include: {
@@ -541,7 +569,7 @@ export const GET = apiHandler(async (req: NextRequest) => {
       organizationId: orgId,
       ...(status ? { action: status as any } : {}),
       ...dateFilter('createdAt'),
-      ...(agent ? { userId: agent } : {}),
+      ...(agentUserId ? { userId: agentUserId } : {}),
     }
     const [items, total] = await Promise.all([
       db.auditLog.findMany({

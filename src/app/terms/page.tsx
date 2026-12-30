@@ -10,6 +10,20 @@ import { LegalFooter } from '@/components/legal/legal-footer'
 export const metadata = {
   title: { absolute: `Terms & Conditions | ${COMPLIANCE_CONFIG.companyName}` },
   description: 'Terms of Use, Borrower Obligations, and Offline Cash Collection Rules.',
+  alternates: { canonical: '/terms' },
+  openGraph: {
+    title: `Terms & Conditions | ${COMPLIANCE_CONFIG.companyName}`,
+    description: 'Terms of Use, Borrower Obligations, and Offline Cash Collection Rules.',
+    url: '/terms',
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'LoanOps',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `Terms & Conditions | ${COMPLIANCE_CONFIG.companyName}`,
+    description: 'Terms of Use, Borrower Obligations, and Offline Cash Collection Rules.',
+  },
 }
 
 export default function TermsPage() {

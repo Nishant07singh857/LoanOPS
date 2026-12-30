@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateTimeShortIN as fmtDateTime } from '@/lib/format-date'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { StickyNote, Save, Clock, User } from 'lucide-react'
 import { SectionHeading } from '@/components/ui/section-heading'
@@ -33,11 +34,6 @@ interface FollowUpRow {
   candidate?: { fullName: string; mobile: string } | null
   loan?: { loanNumber: string } | null
   createdAt: string
-}
-
-function fmtDateTime(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 export default function AgentNotesPage() {
@@ -109,7 +105,7 @@ export default function AgentNotesPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="note-candidate">Borrower</Label>
                 {candError ? (
-                  <p className="text-xs text-destructive">Could not load borrowers. Refresh the page to retry.</p>
+                  <p className="text-xs text-destructive-text">Could not load borrowers. Refresh the page to retry.</p>
                 ) : (
                   <Select value={candidateId} onValueChange={setCandidateId}>
                     <SelectTrigger id="note-candidate" className="w-full">
@@ -164,7 +160,7 @@ export default function AgentNotesPage() {
               </div>
             ) : isError ? (
               <div className="text-center py-8">
-                <p className="text-sm font-medium text-destructive">Could not load follow-ups.</p>
+                <p className="text-sm font-medium text-destructive-text">Could not load follow-ups.</p>
                 <Button size="sm" variant="outline" className="mt-4" onClick={() => refetch()}>Retry</Button>
               </div>
             ) : followUps.length === 0 ? (

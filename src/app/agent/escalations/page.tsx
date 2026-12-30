@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -102,7 +103,7 @@ export default function AgentEscalationsPage() {
     setPage(1)
   }, [chip])
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['agent-escalations', chip, page],
     queryFn: () => api.get<{ items: EscalationRow[]; total: number }>(
       `/api/agent/escalations?pageSize=100&page=${page}${chip !== 'ALL' ? `&status=${chip}` : ''}`
@@ -168,7 +169,7 @@ export default function AgentEscalationsPage() {
         description="Flag candidates for senior attention; track resolution."
         icon={<AlertTriangle className="h-5 w-5" />}
         action={
-          <Button onClick={() => setNewOpen(true)} size="sm" className="text-destructive border-destructive/40 hover:bg-destructive/10" variant="outline">
+          <Button onClick={() => setNewOpen(true)} size="sm" className="text-destructive-text border-destructive/40 hover:bg-destructive/10" variant="outline">
             <Plus className="h-4 w-4" /> Escalate Candidate
           </Button>
         }
@@ -215,6 +216,8 @@ export default function AgentEscalationsPage() {
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}
         </div>
+      ) : isError ? (
+        <QueryError title="Could not load escalations" onRetry={() => refetch()} />
       ) : allEsc.length === 0 ? (
         <EmptyState icon={<AlertTriangle className="h-6 w-6" />} title="No escalations in this view" description="Escalate a candidate to see them here." />
       ) : (
@@ -242,7 +245,7 @@ export default function AgentEscalationsPage() {
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline" className="h-8 text-info border-info/40 hover:bg-info/10" onClick={() => onWhatsApp(e)}>
+                      <Button size="sm" variant="outline" className="h-8 text-info-text border-info/40 hover:bg-info/10" onClick={() => onWhatsApp(e)}>
                         <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
                       </Button>
                       {(e.status === 'OPEN' || e.status === 'IN_REVIEW') && (
@@ -252,7 +255,7 @@ export default function AgentEscalationsPage() {
                               <Eye className="h-3.5 w-3.5" /> In Review
                             </Button>
                           )}
-                          <Button size="sm" variant="outline" className="h-8 text-success border-success/40 hover:bg-success/10" onClick={() => { setResolveTarget(e); setResolution(e.resolutionNotes ?? '') }}>
+                          <Button size="sm" variant="outline" className="h-8 text-success-text border-success/40 hover:bg-success/10" onClick={() => { setResolveTarget(e); setResolution(e.resolutionNotes ?? '') }}>
                             <CheckCircle2 className="h-3.5 w-3.5" /> Resolve
                           </Button>
                         </>
@@ -283,8 +286,8 @@ export default function AgentEscalationsPage() {
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label>Resolution Notes</Label>
-              <Textarea
+              <Label htmlFor="field-resolution-notes">Resolution Notes</Label>
+              <Textarea id="field-resolution-notes"
                 placeholder="e.g. Candidate paid 50% and committed to clear balance by month-end."
                 value={resolution}
                 onChange={(e) => setResolution(e.target.value)}
@@ -305,7 +308,7 @@ export default function AgentEscalationsPage() {
 
 function NewEscalationDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const queryClient = useQueryClient()
-  const { data: candidatesData } = useQuery({
+  const { data: candidatesData, isError: candidatesError, refetch: refetchCandidates } = useQuery({
     queryKey: ['agent-candidates-for-escalation'],
     queryFn: () => api.get<{ items: CandidateRow[] }>('/api/agent/candidates?pageSize=100'),
   })
@@ -357,7 +360,11 @@ function NewEscalationDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             if (loan.loanNumber) setLoanNumber(loan.loanNumber)
           }
         })
-        .catch(() => {})
+        .catch((err: Error) => {
+          if (activeFetchCandidateRef.current === v) {
+            toast.error('Could not load loan details', { description: err.message })
+          }
+        })
         .finally(() => {
           if (activeFetchCandidateRef.current === v) {
             setLoadingLoan(false)
@@ -382,10 +389,11 @@ function NewEscalationDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <DialogDescription>Flag a candidate for senior agent / owner attention.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
+          {candidatesError && <QueryError compact title="Could not load candidates" onRetry={() => refetchCandidates()} />}
           <div className="space-y-1.5">
-            <Label>Candidate</Label>
+            <Label htmlFor="field-candidate">Candidate</Label>
             <Select value={candidateId} onValueChange={onCandidateChange}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
+              <SelectTrigger id="field-candidate" className="w-full"><SelectValue placeholder="Select candidate" /></SelectTrigger>
               <SelectContent>
                 {candidates.map((c) => (
                   <SelectItem key={c.id} value={c.id}>{c.fullName} · {c.mobile}</SelectItem>
@@ -394,9 +402,9 @@ function NewEscalationDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Loan</Label>
+            <Label htmlFor="field-loan">Loan</Label>
             <div className="relative">
-              <Input
+              <Input id="field-loan"
                 value={loadingLoan ? 'Resolving active loan...' : (loanNumber || '—')}
                 readOnly
                 className="bg-muted/30 font-mono text-base md:text-xs"
@@ -407,9 +415,9 @@ function NewEscalationDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label>Reason</Label>
+            <Label htmlFor="field-reason">Reason</Label>
             <Select value={reason} onValueChange={setReason}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="field-reason" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="REPEATED_MISSED_PAYMENT">Repeated Missed Payment</SelectItem>
                 <SelectItem value="BROKEN_PTP">Broken PTP</SelectItem>
@@ -421,8 +429,8 @@ function NewEscalationDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Description</Label>
-            <Textarea placeholder="e.g. 32 days overdue, no response for 5 days" value={description} onChange={(e) => setDescription(e.target.value)} />
+            <Label htmlFor="field-description">Description</Label>
+            <Textarea id="field-description" placeholder="e.g. 32 days overdue, no response for 5 days" value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
         </div>
         <DialogFooter>

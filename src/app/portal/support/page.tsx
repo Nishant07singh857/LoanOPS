@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { StatusBadge, formatStatus } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Select, SelectTrigger, SelectValue, SelectContent, SelectItem,
@@ -95,14 +96,14 @@ export default function SupportPage() {
   const [newOpen, setNewOpen] = React.useState(false)
   const [activeId, setActiveId] = React.useState<string | null>(null)
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['candidate-support'],
     queryFn: () => api.get<{ items: Ticket[] }>('/api/candidate/support'),
   })
   const tickets = data?.items ?? []
   const activeTicket = tickets.find((t) => t.id === activeId) ?? null
 
-  const { data: thread, isLoading: threadLoading } = useQuery({
+  const { data: thread, isLoading: threadLoading, isError: threadError, refetch: refetchThread } = useQuery({
     queryKey: ['candidate-support-thread', activeId],
     queryFn: () => api.get<TicketDetail>(`/api/candidate/support/${activeId}`),
     enabled: !!activeId,
@@ -118,7 +119,7 @@ export default function SupportPage() {
     onError: (e: Error) => toast.error('Reply not sent', { description: e.message }),
   })
 
-  const { data: loanData } = useQuery({
+  const { data: loanData, isError: loanError, refetch: refetchLoan } = useQuery({
     queryKey: ['candidate-loan'],
     queryFn: () => api.get<{ loanNumber?: string; assignedAgent?: { name?: string; phone?: string | null } | null }>('/api/candidate/loan'),
     retry: false,
@@ -163,7 +164,9 @@ export default function SupportPage() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-semibold">WhatsApp Your Agent</p>
-                    {assignedAgent?.phone ? (
+                    {loanError ? (
+                      <p className="text-xs text-destructive-text mt-0.5">Could not load your assigned agent. <button type="button" className="underline font-medium" onClick={() => refetchLoan()}>Retry</button></p>
+                    ) : assignedAgent?.phone ? (
                       <p className="text-xs text-muted-foreground mt-0.5">{assignedAgent.name ?? 'Assigned Agent'} · {assignedAgent.phone}</p>
                     ) : (
                       <p className="text-xs text-muted-foreground mt-0.5">No agent assigned yet — please raise a ticket below.</p>
@@ -194,7 +197,7 @@ export default function SupportPage() {
                   <div className="min-w-0">
                     <p className="text-sm font-semibold">Escalate to the Lender</p>
                     <p className="text-xs text-muted-foreground mt-0.5">Raise a support ticket — the lender team responds here.</p>
-                    <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium mt-0.5">For escalations only</p>
+                    <p className="text-[11px] text-warning-text font-medium mt-0.5">For escalations only</p>
                   </div>
                 </div>
                 <Button
@@ -234,6 +237,8 @@ export default function SupportPage() {
               <div className="space-y-3">
                 {Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-24 w-full" />)}
               </div>
+            ) : isError ? (
+              <QueryError title="Could not load support requests" onRetry={() => refetch()} />
             ) : tickets.length === 0 ? (
               <EmptyState icon={<LifeBuoy className="h-6 w-6" />} title="No support requests" description="Raise a ticket and our team will respond as soon as possible on working days." />
             ) : (
@@ -281,7 +286,7 @@ export default function SupportPage() {
         <Card className="shadow-premium">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-info/15 text-info flex items-center justify-center">
+              <div className="h-9 w-9 rounded-xl bg-info/15 text-info-text flex items-center justify-center">
                 <HelpCircle className="h-5 w-5" />
               </div>
               <div>
@@ -309,9 +314,9 @@ export default function SupportPage() {
 
       <FadeIn>
         <div className="rounded-xl bg-success/5 border border-success/15 p-4 flex items-start gap-3">
-          <ShieldCheck className="h-5 w-5 text-success flex-shrink-0 mt-0.5" />
+          <ShieldCheck className="h-5 w-5 text-success-text flex-shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-medium text-success">Our promise</p>
+            <p className="text-sm font-medium text-success-text">Our promise</p>
             <p className="text-xs text-muted-foreground mt-1">Our team responds to every support ticket and WhatsApp message as soon as possible during business hours (9 AM - 8 PM IST).</p>
           </div>
         </div>
@@ -333,11 +338,13 @@ export default function SupportPage() {
               {activeTicket ? `${activeTicket.subject} · ${supportStatusBorrowerLabel(activeTicket.status)}` : ''}
             </DialogDescription>
           </DialogHeader>
-          {threadLoading || !thread ? (
+          {threadLoading ? (
             <div className="space-y-3">
               <Skeleton className="h-20 w-full" />
               <Skeleton className="h-20 w-full" />
             </div>
+          ) : threadError || !thread ? (
+            <QueryError title="Could not load this conversation" onRetry={() => refetchThread()} />
           ) : (
             <TicketThread
               openingBody={thread.description}
@@ -399,21 +406,21 @@ function NewTicketDialog({ open, onOpenChange, onCreated }: {
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label>Category</Label>
+            <Label htmlFor="field-category">Category</Label>
             <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="field-category" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Subject</Label>
-            <Input placeholder="Brief one-line summary" value={subject} onChange={(e) => setSubject(e.target.value)} />
+            <Label htmlFor="field-subject">Subject</Label>
+            <Input id="field-subject" placeholder="Brief one-line summary" value={subject} onChange={(e) => setSubject(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label>Description</Label>
-            <Textarea placeholder="Describe your issue in detail..." value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-[110px]" />
+            <Label htmlFor="field-description">Description</Label>
+            <Textarea id="field-description" placeholder="Describe your issue in detail..." value={description} onChange={(e) => setDescription(e.target.value)} className="min-h-[110px]" />
           </div>
         </div>
         <DialogFooter>

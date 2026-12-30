@@ -10,6 +10,20 @@ import { LegalFooter } from '@/components/legal/legal-footer'
 export const metadata = {
   title: { absolute: `Privacy Policy (DPDP Act 2023) | ${COMPLIANCE_CONFIG.companyName}` },
   description: 'Digital Personal Data Protection Act, 2023 (India) & RBI Digital Lending Privacy Policy.',
+  alternates: { canonical: '/privacy' },
+  openGraph: {
+    title: `Privacy Policy (DPDP Act 2023) | ${COMPLIANCE_CONFIG.companyName}`,
+    description: 'Digital Personal Data Protection Act, 2023 (India) & RBI Digital Lending Privacy Policy.',
+    url: '/privacy',
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'LoanOps',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `Privacy Policy (DPDP Act 2023) | ${COMPLIANCE_CONFIG.companyName}`,
+    description: 'Digital Personal Data Protection Act, 2023 (India) & RBI Digital Lending Privacy Policy.',
+  },
 }
 
 export default function PrivacyPolicyPage() {

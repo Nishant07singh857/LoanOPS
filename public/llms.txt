@@ -12,3 +12,5 @@
 - [Grievance Redressal](https://loanops.vercel.app/grievance): How to raise a complaint and escalation tiers, including RBI CMS and Sachet portal links.
 - [Privacy Policy](https://loanops.vercel.app/privacy): How personal data is collected, used, and protected.
 - [Terms of Service](https://loanops.vercel.app/terms): Terms governing use of the platform.
+- [Log in](https://loanops.vercel.app/login): One sign-in for owners, agents and borrowers.
+- [Create account](https://loanops.vercel.app/signup): Borrower account creation.

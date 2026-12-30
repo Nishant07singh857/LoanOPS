@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { formatDateShortIN as fmtDateShort } from '@/lib/format-date'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -13,12 +14,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { FadeIn, StaggerContainer, StaggerItem, EmptyState } from '@/components/ui/motion'
+import { QueryError } from '@/components/ui/query-error'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { PaginationControls } from '@/components/ui/pagination-controls'
 import { toast } from 'sonner'
 import { api } from '@/lib/api-client'
-import { formatPaiseToINRShort } from '@/lib/money'
+import {formatPaiseToINRShort, formatPaiseToPlain} from '@/lib/money'
 import { openWhatsApp, buildWhatsAppMessage, WHATSAPP_TEMPLATES } from '@/lib/whatsapp'
 import { useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
@@ -49,11 +51,6 @@ interface CandidateRow {
   nextFollowUp?: string | null
 }
 
-function fmtDateShort(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
-}
-
 function AgentCandidatesPageInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -67,7 +64,7 @@ function AgentCandidatesPageInner() {
     setPage(1)
   }, [search, chip])
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['agent-candidates', search, page],
     queryFn: () => {
       const params = new URLSearchParams({ pageSize: '100', page: String(page) })
@@ -90,7 +87,7 @@ function AgentCandidatesPageInner() {
     const msg = buildWhatsAppMessage(WHATSAPP_TEMPLATES.PAYMENT_REMINDER, {
       candidateName: c.fullName,
       loanNumber: c.activeLoanNumbers[0] ?? '',
-      amount: (Number(c.outstanding) / 100).toLocaleString('en-IN'),
+      amount: formatPaiseToPlain(c.outstanding),
       dueDate: fmtDateShort(c.nextFollowUp),
       orgName: user?.organizationName,
     })
@@ -149,6 +146,8 @@ function AgentCandidatesPageInner() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-48 w-full" />)}
         </div>
+      ) : isError ? (
+        <QueryError title="Could not load candidates" onRetry={() => refetch()} />
       ) : filtered.length === 0 ? (
         <EmptyState icon={<Users className="h-6 w-6" />} title="No candidates match these filters" description="Try adjusting your search or filter." />
       ) : (
@@ -208,7 +207,7 @@ function AgentCandidatesPageInner() {
                   <div>
                     <p className="text-[10px] uppercase tracking-wider text-muted-foreground">PTP</p>
                     {c.activePtp ? (
-                      <span className="text-[11px] font-medium text-success">
+                      <span className="text-[11px] font-medium text-success-text">
                         {fmtDateShort(c.activePtp.promiseDate)}
                       </span>
                     ) : (
@@ -225,7 +224,7 @@ function AgentCandidatesPageInner() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 w-8 p-0 text-info border-info/40 hover:bg-info/10"
+                      className="h-8 w-8 p-0 text-info-text border-info/40 hover:bg-info/10"
                       aria-label={`WhatsApp ${c.fullName}`}
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); onWhatsApp(c) }}
                     >

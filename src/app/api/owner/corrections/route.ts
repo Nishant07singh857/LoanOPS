@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { db } from '@/lib/db'
 import { requireOwner, audit } from '@/lib/server/auth'
 import { apiHandler, success, created, badRequest, notFound, validate, paginate, paginationSchema } from '@/lib/server/api'
+import { formatPaiseToINR } from '@/lib/money'
 
 export const GET = apiHandler(async (req: NextRequest) => {
   const ctx = await requireOwner()
@@ -88,7 +89,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
     },
   })
 
-  await audit(ctx, 'CORRECT', 'FinancialCorrection', correction.id, `Correction requested for loan ${loan.loanNumber}: ${data.reason} (amount ₹${data.amount / 100}, payment ${payment.paymentNumber})`)
+  await audit(ctx, 'CORRECT', 'FinancialCorrection', correction.id, `Correction requested for loan ${loan.loanNumber}: ${data.reason} (amount ${formatPaiseToINR(data.amount)}, payment ${payment.paymentNumber})`)
 
   return created({
     id: correction.id,

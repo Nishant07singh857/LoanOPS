@@ -68,6 +68,21 @@ const baseEnvSchema = z.object({
 const envSchema = baseEnvSchema.superRefine((env, ctx) => {
   if (!isProduction) return
 
+  // Published example/placeholder secrets must never boot production:
+  // .env.example values are public, so a copied file would otherwise
+  // pass format checks with known key material.
+  const placeholder = /replace[-_ ]?me|replace[-_ ]?with|change[-_ ]?me|example/i
+  for (const key of ['SESSION_SECRET', 'PII_ENCRYPTION_KEY', 'AADHAAR_HASH_PEPPER', 'PAYMENT_WEBHOOK_SECRET'] as const) {
+    const value = env[key]
+    if (value && placeholder.test(value)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [key],
+        message: `${key} still contains the published example placeholder — generate a real secret`,
+      })
+    }
+  }
+
   // Secure cookies are mandatory behind production HTTPS; without this a
   // deployment can silently serve session cookies over plain HTTP.
   if (env.COOKIE_SECURE !== 'true') {

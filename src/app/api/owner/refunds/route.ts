@@ -6,6 +6,7 @@ import { db } from '@/lib/db'
 import { requireOwner, audit } from '@/lib/server/auth'
 import { apiHandler, success, created, badRequest, notFound, conflict, validate, paginate, paginationSchema, genNumber } from '@/lib/server/api'
 import { parsePaise } from '@/lib/server/financial'
+import { formatPaiseToINR } from '@/lib/money'
 
 const schema = paginationSchema.extend({
   loanId: z.string().optional(),
@@ -144,7 +145,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
     },
   })
 
-  await audit(ctx, 'REFUND', 'Refund', refund.id, `Refund ₹${Number(amountPaise) / 100} requested for loan ${loan.loanNumber} (${loan.candidate.fullName}) against payment ${payment.paymentNumber}: ${data.reason}`)
+  await audit(ctx, 'REFUND', 'Refund', refund.id, `Refund ${formatPaiseToINR(amountPaise)} requested for loan ${loan.loanNumber} (${loan.candidate.fullName}) against payment ${payment.paymentNumber}: ${data.reason}`)
 
   return created({
     id: refund.id,

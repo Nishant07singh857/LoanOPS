@@ -46,11 +46,13 @@ const PAGE_DESCRIPTION =
 export const metadata: Metadata = {
   title: { absolute: PAGE_TITLE },
   description: PAGE_DESCRIPTION,
+  alternates: { canonical: '/product' },
   openGraph: {
+    url: '/product',
     title: PAGE_TITLE,
     description: PAGE_DESCRIPTION,
     type: 'website',
-    locale: 'en_US',
+    locale: 'en_IN',
     siteName: 'LoanOps',
   },
   twitter: {
@@ -277,7 +279,7 @@ const MODULES: Array<{
       'Portfolio, collections and overdue-ageing reports are drawn from the same ledger the day ran on. Every figure in them traces back to an entry, and every entry to the person who made it.',
     rows: [
       'Portfolio, collections and overdue-ageing reports, drawn from the ledger',
-      'Reports export to CSV for your auditors and your board',
+      'Reports export to Excel for your auditors and your board',
       'Append-only audit trail: sign-ins, approvals, collections, corrections',
       'Separate panels for owner, agent and borrower, fenced by role',
     ],
